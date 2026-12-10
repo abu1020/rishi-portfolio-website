@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Rishi Jha — Accounting, Tax & Compliance
 
-# Run and deploy your AI Studio app
+Responsive professional-services website for GST, accounting, income tax, bookkeeping and business compliance enquiries.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/drive/1lPVBxU12mXWj2oLh5N20Io1ahv5IFBkv
+**Requirements:** Node.js 24.15+ (24.x) or 26+ (recommended to satisfy the framework and Firebase SDK engine requirements).
 
-## Run Locally
+```bash
+npm ci
+npm run dev
+```
 
-**Prerequisites:**  Node.js
+The development server is available at `http://localhost:3000`.
 
+## Verify
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm run lint
+npm run build
+npm audit --audit-level=moderate
+```
+
+The contact enquiry form prepares a message in the visitor’s email client; WhatsApp enquiry links use the phone number already published on the site. Google client sign-in is loaded on demand and uses the existing Firebase project configuration.
