@@ -1,173 +1,179 @@
-import { Component, ChangeDetectionStrategy, signal, afterNextRender, inject } from '@angular/core';
-import { FirebaseService } from './services/firebase.service';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { FirebaseService } from './services/firebase.service';
 
-declare var lucide: any;
+type BillingCycle = 'monthly' | 'quarterly' | 'yearly';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
 })
 export class AppComponent {
-  firebaseService = inject(FirebaseService);
-  private fb = inject(FormBuilder);
+  readonly clientSignedIn = signal(false);
+  readonly signingIn = signal(false);
+  readonly authError = signal('');
+  private clientService: FirebaseService | null = null;
+  private readonly fb = inject(FormBuilder);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private revealObserver?: IntersectionObserver;
+  private readonly legacyHashHandler = (): void => {
+    const match = window.location.hash.match(/^#\/(home|about|services|contact)$/);
+    if (!match) return;
+    requestAnimationFrame(() => document.getElementById(match[1])?.scrollIntoView({ behavior: 'auto' }));
+  };
 
-  currentTab = signal<'home' | 'about' | 'services' | 'contact'>('home');
-  isModalVisible = signal(false);
-  passwordInput = signal('');
-  errorMessage = signal('');
-  isLoggingIn = signal(false);
-  mobileMenuOpen = signal(false);
-
-  // Contact Form
-  contactForm: FormGroup = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
-    email: ['', [Validators.required, Validators.email]],
-    phone: [''],
-    serviceType: ['tax-filing', Validators.required],
-    message: ['', [Validators.required, Validators.minLength(10)]]
+  readonly mobileMenuOpen = signal(false);
+  readonly basicCycle = signal<BillingCycle>('monthly');
+  readonly advancedCycle = signal<'monthly' | 'yearly'>('monthly');
+  readonly submitting = signal(false);
+  readonly enquiryNotice = signal('');
+  readonly contactForm = this.fb.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+    phone: ['', [Validators.maxLength(30)]],
+    service: ['GST compliance', Validators.required],
+    message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1500)]],
   });
 
-  isSubmitting = signal(false);
-  isSubmitted = signal(false);
-  formError = signal('');
-
-  expertise = [
+  readonly serviceGroups = [
     {
-      icon: 'book-open',
-      title: 'Bookkeeping',
-      description: 'Streamlined maintenance of books. We ensure your daily transactions are recorded with 100% accuracy for real-time financial tracking.'
+      number: '01', icon: '◌', title: 'GST services',
+      intro: 'Clear, consistent GST support for every stage of your business.',
+      items: ['GST Registration', 'Monthly GSTR-1 & GSTR-3B', 'GSTR-2B Reconciliation', 'Annual GST Returns', 'GST Amendments', 'GST Compliance Assistance'],
     },
     {
-      icon: 'layout-grid',
-      title: 'GST Management',
-      description: 'End-to-end filing and advisory. Ensuring your business leverages all available input tax credits while maintaining flawless compliance.'
+      number: '02', icon: '₹', title: 'Income tax',
+      intro: 'Thoughtful filing and tax support for individuals and businesses.',
+      items: ['Individual ITR Filing', 'Business ITR Filing', 'Tax Planning Assistance', 'Advance Tax', 'Income Tax Compliance'],
     },
     {
-      icon: 'percent',
-      title: 'TDS & Statutory',
-      description: 'Precise computation and reporting. We handle the complexities of quarterly returns so you can focus on core operations.'
+      number: '03', icon: '▤', title: 'Accounting',
+      intro: 'Reliable records and reporting that make your numbers easier to use.',
+      items: ['Bookkeeping', 'Ledger Management', 'Bank Reconciliation', 'Trial Balance', 'Profit & Loss Statements', 'Balance Sheet Preparation'],
     },
     {
-      icon: 'file-check-2',
-      title: 'Tax Strategy',
-      description: 'Beyond simple ITR filing. We implement legal tax-saving strategies that protect your bottom line and ensure long-term wealth.'
-    }
+      number: '04', icon: '＋', title: 'Other compliances',
+      intro: 'Practical help with the recurring statutory work around your business.',
+      items: ['TDS/TCS Returns', 'Quarterly TDS Filing', 'Form 16/16A Assistance', 'Business Registration', 'Other Applicable Statutory Compliance'],
+    },
   ];
 
-  servicesList = [
-    {
-      icon: 'scale',
-      title: 'GST Registration/Filing',
-      description: 'Navigate the complexities of Goods and Services Tax with our expert guidance, from registration to timely and accurate filing.'
-    },
-    {
-      icon: 'receipt',
-      title: 'Income Tax',
-      description: 'Optimize your tax position with strategic planning and precise ITR filing for individuals, businesses, and corporations.'
-    },
-    {
-      icon: 'scissors',
-      title: 'TDS/TCS Filing',
-      description: 'Ensure complete compliance with all Tax Deducted at Source (TDS) and Tax Collected at Source (TCS) regulations and filings.'
-    },
-    {
-      icon: 'notebook-tabs',
-      title: 'Bookkeeping',
-      description: 'Maintain immaculate financial records. Our systematic bookkeeping services provide a clear, real-time view of your finances.'
-    },
-    {
-      icon: 'bar-chart-big',
-      title: 'MIS Reports',
-      description: 'Gain actionable insights with custom Management Information System (MIS) reports tailored to your key business metrics.'
-    },
-    {
-      icon: 'store',
-      title: 'Ecommerce Business Solutions',
-      description: 'From initial setup to ongoing financial management, we provide end-to-end accounting solutions for your online business.'
-    }
+  readonly basicBenefits = [
+    'GST registration assistance', 'Monthly GST compliance', 'Income tax return filing',
+    'Bookkeeping up to 250 bills annually', 'Basic accounting support', 'Routine compliance assistance',
   ];
-
-  private readonly PASS = "Agr*1234@";
-  private readonly SECURE_URL = "https://script.google.com/macros/s/AKfycbwzLHYiS-SZLjyNBGPIqaTvmpXYnYwioqq2d5uDf_5KWDmUfPB79jmmuGjTZf37_ELpkA/exec";
+  readonly advancedBenefits = [
+    'Bookkeeping up to 100 bills', 'E-Way Bill generation', 'E-Invoicing assistance',
+    'GST and other tax compliances', 'Income tax compliance', 'Additional statutory compliance support',
+    'One business planning consultation', 'Dedicated compliance assistance',
+  ];
+  readonly customBenefits = [
+    'Bookkeeping volume', 'GST compliance', 'Income tax services', 'E-Way Bills & E-Invoicing',
+    'Additional tax & statutory compliance', 'Consultation & scope of accounting services', 'Pricing & engagement duration',
+  ];
 
   constructor() {
     afterNextRender(() => {
-      lucide.createIcons();
+      this.observeSections();
+      window.addEventListener('hashchange', this.legacyHashHandler);
+      this.legacyHashHandler();
+    });
+    this.destroyRef.onDestroy(() => {
+      this.revealObserver?.disconnect();
+      window.removeEventListener('hashchange', this.legacyHashHandler);
     });
   }
 
-  switchTab(tab: 'home' | 'about' | 'services' | 'contact') {
-    this.currentTab.set(tab);
+  private observeSections(): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    this.revealObserver = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
+    const page = this.host.nativeElement as HTMLElement;
+    page.querySelectorAll('.reveal-on-scroll').forEach((element: Element) => this.revealObserver?.observe(element));
+  }
+
+  get basicPrice(): number {
+    return { monthly: 2499, quarterly: 5999, yearly: 19999 }[this.basicCycle()];
+  }
+  get basicSavings(): number {
+    return { monthly: 0, quarterly: 1498, yearly: 10001 }[this.basicCycle()];
+  }
+  get advancedPrice(): number {
+    return this.advancedCycle() === 'yearly' ? 28999 : 3499;
+  }
+  get advancedSavings(): number {
+    return this.advancedCycle() === 'yearly' ? 12989 : 0;
+  }
+
+  setBasicCycle(cycle: BillingCycle): void { this.basicCycle.set(cycle); }
+  setAdvancedCycle(cycle: 'monthly' | 'yearly'): void { this.advancedCycle.set(cycle); }
+
+  whatsappLink(enquiry: string): string {
+    const text = `Hello Rishi, I would like to enquire about ${enquiry}. Please share the next steps.`;
+    return `https://wa.me/918882860226?text=${encodeURIComponent(text)}`;
+  }
+
+  goToContact(service?: string): void {
+    if (service) {
+      const query = service.toLowerCase();
+      const selection = query.includes('gst') ? 'GST compliance'
+        : query.includes('income') ? 'Income tax'
+        : query.includes('account') ? 'Accounting & bookkeeping'
+        : query.includes('compliance') ? 'TDS/TCS returns'
+        : service;
+      this.contactForm.patchValue({ service: selection });
+    }
     this.mobileMenuOpen.set(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => lucide.createIcons(), 50);
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  async signInWithGoogle() {
-    this.isLoggingIn.set(true);
+  closeMobileMenu(): void { this.mobileMenuOpen.set(false); }
+
+  async toggleGoogleSignIn(): Promise<void> {
+    this.authError.set('');
+    this.signingIn.set(true);
     try {
-      await this.firebaseService.loginWithGoogle();
+      if (!this.clientService) {
+        const { FirebaseService } = await import('./services/firebase.service');
+        this.clientService = new FirebaseService();
+      }
+      if (this.clientService.currentUser()) {
+        await this.clientService.logout();
+        this.clientSignedIn.set(false);
+      } else {
+        await this.clientService.loginWithGoogle();
+        this.clientSignedIn.set(!!this.clientService.currentUser());
+      }
+      this.authError.set(this.clientService.authError() ?? '');
+    } catch {
+      this.authError.set('Client sign-in is not available right now. Please try again.');
     } finally {
-      this.isLoggingIn.set(false);
-      setTimeout(() => lucide.createIcons(), 50);
+      this.signingIn.set(false);
     }
   }
 
-  async signOutUser() {
-    await this.firebaseService.logout();
-    setTimeout(() => lucide.createIcons(), 50);
-  }
-
-  openModal(): void {
-    this.passwordInput.set('');
-    this.errorMessage.set('');
-    this.isModalVisible.set(true);
-    document.body.classList.add('overflow-hidden');
-    setTimeout(() => lucide.createIcons(), 50);
-  }
-
-  closeModal(): void {
-    this.isModalVisible.set(false);
-    document.body.classList.remove('overflow-hidden');
-  }
-
-  verifyPassword(): void {
-    if (this.passwordInput() === this.PASS) {
-      window.open(this.SECURE_URL, '_blank');
-      this.closeModal();
-    } else {
-      this.errorMessage.set('Incorrect access code. Please try again.');
-      this.passwordInput.set('');
-    }
-  }
-
-  handleKey(event: KeyboardEvent): void {
-    if (event.key === 'Enter') this.verifyPassword();
-    if (event.key === 'Escape') this.closeModal();
-  }
-
-  onContactSubmit() {
+  submitEnquiry(): void {
     if (this.contactForm.invalid) {
       this.contactForm.markAllAsTouched();
-      this.formError.set('Please fill out all required fields.');
+      this.enquiryNotice.set('Please check the highlighted fields and try again.');
       return;
     }
-    this.formError.set('');
-    this.isSubmitting.set(true);
-
-    setTimeout(() => {
-      this.isSubmitting.set(false);
-      this.isSubmitted.set(true);
-      this.contactForm.reset({ serviceType: 'tax-filing' });
-      setTimeout(() => lucide.createIcons(), 50);
-    }, 1000);
-  }
-
-  resetContact() {
-    this.isSubmitted.set(false);
-    setTimeout(() => lucide.createIcons(), 50);
+    const { name, email, phone, service, message } = this.contactForm.getRawValue();
+    const subject = encodeURIComponent(`Website enquiry: ${service}`);
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nPhone: ${phone || 'Not provided'}\nService: ${service}\n\n${message}`);
+    this.submitting.set(true);
+    window.location.href = `mailto:rishijha@tuta.io?subject=${subject}&body=${body}`;
+    this.enquiryNotice.set('Your email app should open with this enquiry ready to send. If it does not, email rishijha@tuta.io directly.');
+    this.submitting.set(false);
   }
 }

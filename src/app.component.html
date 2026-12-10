@@ -1,401 +1,189 @@
-<div class="min-h-screen bg-slate-50 text-slate-800 flex flex-col antialiased selection:bg-[#0a2540] selection:text-white">
-  
-  <!-- ==================== ULTRA-MODERN FLOATING COMMAND NAVIGATION ==================== -->
-  <header class="sticky top-4 z-50 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-    <div class="bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-lg rounded-2xl px-4 sm:px-6 py-3.5 flex items-center justify-between transition-all">
-      
-      <!-- Brand Logo / Animated Accounting Symbol (NO LETTERS) -->
-      <button (click)="switchTab('home')" class="flex items-center gap-3.5 group select-none text-left cursor-pointer">
-        <div class="relative w-11 h-11 flex items-center justify-center bg-gradient-to-br from-[#0a2540] to-[#0d3157] rounded-xl text-white shadow-md shadow-[#0a2540]/30 overflow-hidden group-hover:scale-105 transition-transform duration-300 border border-white/10">
-          <!-- Subtle animated glowing backdrop -->
-          <div class="absolute -top-2 -right-2 w-6 h-6 bg-emerald-500/30 rounded-full blur-md animate-pulse"></div>
-          <!-- Accounting Symbol: Ledger Grid & Balance Scale vector -->
-          <svg class="w-6 h-6 text-emerald-400 relative z-10 transition-transform duration-500 group-hover:rotate-12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"></path>
-          </svg>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-serif text-lg sm:text-xl font-bold text-[#0a2540] leading-tight tracking-tight">Rishi Jha</span>
-          <span class="text-[0.6rem] font-bold uppercase tracking-[0.25em] text-slate-500">Tax & Accounting</span>
-        </div>
-      </button>
+<div class="site-shell">
+  <div class="announcement"><span class="announcement-dot"></span> Accounting, tax & compliance support for growing businesses <span class="announcement-separator">·</span> Delhi, India</div>
 
-      <!-- Center Tabs (Desktop) -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200/60">
-        <button (click)="switchTab('home')" [class.bg-white]="currentTab() === 'home'" [class.shadow-xs]="currentTab() === 'home'" [class.text-[#0a2540]]="currentTab() === 'home'" [class.font-semibold]="currentTab() === 'home'" class="px-5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#0a2540] transition-all cursor-pointer flex items-center gap-2">
-          <i data-lucide="home" class="w-4 h-4"></i>
-          <span>Home</span>
-        </button>
-        <button (click)="switchTab('about')" [class.bg-white]="currentTab() === 'about'" [class.shadow-xs]="currentTab() === 'about'" [class.text-[#0a2540]]="currentTab() === 'about'" [class.font-semibold]="currentTab() === 'about'" class="px-5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#0a2540] transition-all cursor-pointer flex items-center gap-2">
-          <i data-lucide="user" class="w-4 h-4"></i>
-          <span>About</span>
-        </button>
-        <button (click)="switchTab('services')" [class.bg-white]="currentTab() === 'services'" [class.shadow-xs]="currentTab() === 'services'" [class.text-[#0a2540]]="currentTab() === 'services'" [class.font-semibold]="currentTab() === 'services'" class="px-5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#0a2540] transition-all cursor-pointer flex items-center gap-2">
-          <i data-lucide="briefcase" class="w-4 h-4"></i>
-          <span>Services</span>
-        </button>
-        <button (click)="switchTab('contact')" [class.bg-white]="currentTab() === 'contact'" [class.shadow-xs]="currentTab() === 'contact'" [class.text-[#0a2540]]="currentTab() === 'contact'" [class.font-semibold]="currentTab() === 'contact'" class="px-5 py-2 rounded-lg text-sm text-slate-600 hover:text-[#0a2540] transition-all cursor-pointer flex items-center gap-2">
-          <i data-lucide="mail" class="w-4 h-4"></i>
-          <span>Contact</span>
-        </button>
-      </nav>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Rishi Jha home" (click)="closeMobileMenu()">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 27V9h10.5a6 6 0 0 1 0 12H7m8 0 8 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 9h4M28 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+      <span class="brand-copy"><strong>Rishi Jha</strong><small>ACCOUNTING · TAX · COMPLIANCE</small></span>
+    </a>
 
-      <!-- Right Action / Sign In -->
-      <div class="flex items-center gap-3">
-        @if (!firebaseService.currentUser()) {
-          <button (click)="signInWithGoogle()" [disabled]="isLoggingIn()" class="bg-[#0a2540] hover:bg-[#0d3157] text-white px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md hover:shadow-lg flex items-center gap-2 cursor-pointer disabled:opacity-70">
-            @if (isLoggingIn()) {
-              <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-              <span class="hidden sm:inline">Signing In...</span>
-            } @else {
-              <i data-lucide="log-in" class="w-4 h-4"></i>
-              <span>Sign In</span>
-            }
-          </button>
-        } @else {
-          <div class="flex items-center gap-2.5 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
-            @if (firebaseService.currentUser()?.photoURL) {
-              <img [src]="firebaseService.currentUser()?.photoURL" alt="avatar" class="w-6 h-6 rounded-full object-cover" referrerpolicy="no-referrer" />
-            } @else {
-              <div class="w-6 h-6 rounded-full bg-[#0a2540] text-white flex items-center justify-center text-xs font-bold">
-                {{ firebaseService.currentUser()?.email?.[0]?.toUpperCase() }}
-              </div>
-            }
-            <span class="text-xs font-semibold text-[#0a2540] max-w-[90px] truncate hidden sm:inline">{{ firebaseService.currentUser()?.displayName }}</span>
-            <button (click)="signOutUser()" title="Sign Out" class="text-slate-400 hover:text-rose-600 p-1 rounded-md hover:bg-white transition-colors cursor-pointer">
-              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        }
+    <button class="menu-toggle" type="button" (click)="mobileMenuOpen.update(value => !value)" [attr.aria-expanded]="mobileMenuOpen()" aria-controls="primary-navigation" [attr.aria-label]="mobileMenuOpen() ? 'Close menu' : 'Open menu'">
+      @if (mobileMenuOpen()) { <span class="menu-close">×</span> } @else { <span class="menu-lines"><i></i><i></i></span> }
+    </button>
 
-        <!-- Mobile Menu Trigger -->
-        <button (click)="mobileMenuOpen.update(v => !v)" class="md:hidden p-2 rounded-xl bg-slate-100 text-[#0a2540] border border-slate-200 cursor-pointer">
-          @if (!mobileMenuOpen()) {
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          } @else {
-            <i data-lucide="x" class="w-5 h-5"></i>
-          }
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile Dropdown Menu -->
-    @if (mobileMenuOpen()) {
-      <div class="md:hidden mt-2 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 space-y-2 animate-in slide-in-from-top-2">
-        <button (click)="switchTab('home')" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-medium text-slate-700 hover:bg-slate-100">
-          <i data-lucide="home" class="w-5 h-5 text-[#0a2540]"></i> Home
-        </button>
-        <button (click)="switchTab('about')" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-medium text-slate-700 hover:bg-slate-100">
-          <i data-lucide="user" class="w-5 h-5 text-[#0a2540]"></i> About
-        </button>
-        <button (click)="switchTab('services')" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-medium text-slate-700 hover:bg-slate-100">
-          <i data-lucide="briefcase" class="w-5 h-5 text-[#0a2540]"></i> Services
-        </button>
-        <button (click)="switchTab('contact')" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 font-medium text-slate-700 hover:bg-slate-100">
-          <i data-lucide="mail" class="w-5 h-5 text-[#0a2540]"></i> Contact
-        </button>
-        <div class="pt-3 border-t border-slate-100">
-          @if (!firebaseService.currentUser()) {
-            <button (click)="signInWithGoogle(); mobileMenuOpen.set(false)" class="w-full bg-[#0a2540] text-white py-3 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer">
-              <i data-lucide="log-in" class="w-4 h-4"></i> Sign In
-            </button>
-          } @else {
-            <button (click)="signOutUser(); mobileMenuOpen.set(false)" class="w-full bg-rose-50 text-rose-700 py-3 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer">
-              <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
-            </button>
-          }
-        </div>
-      </div>
-    }
+    <nav id="primary-navigation" class="main-nav" [class.is-open]="mobileMenuOpen()" aria-label="Main navigation">
+      <a href="#services" (click)="closeMobileMenu()">Services</a>
+      <a href="#plans" (click)="closeMobileMenu()">Plans</a>
+      <a href="#about" (click)="closeMobileMenu()">About</a>
+      <a href="#contact" (click)="closeMobileMenu()">Contact</a>
+      <button class="nav-auth" type="button" [disabled]="signingIn()" (click)="toggleGoogleSignIn()">{{ signingIn() ? 'Connecting…' : clientSignedIn() ? 'Sign out' : 'Client sign in' }}</button>
+      <a class="nav-cta" href="#contact" (click)="closeMobileMenu()">Let’s talk <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
 
-  <!-- ==================== MAIN CONTENT AREA ==================== -->
-  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
-    
-    <!-- TAB 1: HOME -->
-    @if (currentTab() === 'home') {
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center animate-in fade-in duration-300">
-        <section class="text-center lg:text-left">
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0a2540]/10 text-[#0a2540] text-xs font-semibold uppercase tracking-widest mb-6">
-            <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
-            <span>Certified Tax & Accounting Professional</span>
-          </div>
-          <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-[#0a2540] leading-tight tracking-tight mb-6">
-            Hi, I'm Rishi Jha, an Accountant & Taxation Expert from Delhi.
-          </h1>
-          <p class="text-lg text-slate-600 mb-10 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-            Providing strategic financial oversight, tax planning, and compliance solutions for growth-oriented businesses and individuals.
-          </p>
-          
-          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-            <button (click)="openModal()" class="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 bg-[#0a2540] text-white font-semibold py-4 px-9 rounded-2xl text-base shadow-lg hover:bg-[#0d3157] hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer">
-              <span>Client Portal</span>
-              <i data-lucide="lock" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
-            </button>
-
-            <button (click)="switchTab('contact')" class="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 bg-white text-[#0a2540] border-2 border-[#0a2540] font-semibold py-3.5 px-9 rounded-2xl text-base shadow-md hover:bg-slate-50 hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer">
-              <span>Contact Us</span>
-              <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
-            </button>
-          </div>
-        </section>
-
-        <section class="flex flex-col gap-6">
-          <div class="w-full aspect-square bg-white rounded-3xl overflow-hidden shadow-xl border border-slate-200 relative group">
-            <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=1000" alt="Financial Growth" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" referrerpolicy="no-referrer">
-          </div>
-
-          <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-200">
-            <h3 class="font-serif text-2xl font-bold text-[#0a2540] mb-6">Direct Inquiries</h3>
-            <div class="flex items-center gap-4 mb-6">
-              <a href="https://www.linkedin.com/in/rishi-jha-902757327/" target="_blank" title="LinkedIn" class="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-100 text-slate-700 hover:bg-[#0a2540] hover:text-white transition-all hover:-translate-y-1">
-                <i data-lucide="linkedin" class="w-5 h-5"></i>
-              </a>
-              <a href="mailto:rishijha@tuta.io" title="Email" class="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-100 text-slate-700 hover:bg-[#0a2540] hover:text-white transition-all hover:-translate-y-1">
-                <i data-lucide="mail" class="w-5 h-5"></i>
-              </a>
-              <button (click)="switchTab('contact')" title="Contact Page" class="w-12 h-12 flex items-center justify-center rounded-2xl bg-[#0a2540]/10 text-[#0a2540] hover:bg-[#0a2540] hover:text-white transition-all hover:-translate-y-1 cursor-pointer">
-                <i data-lucide="message-square" class="w-5 h-5"></i>
-              </button>
-            </div>
-            <div class="flex flex-col gap-3 text-sm">
-              <a href="mailto:rishijha@tuta.io" class="flex items-center gap-3 text-slate-600 hover:text-[#0a2540] transition-colors">
-                <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
-                <span class="font-medium">rishijha@tuta.io</span>
-              </a>
-              <a href="tel:8882860226" class="flex items-center gap-3 text-slate-600 hover:text-[#0a2540] transition-colors">
-                <i data-lucide="phone" class="w-4 h-4 text-slate-400"></i>
-                <span class="font-medium">+91 8882860226</span>
-              </a>
-            </div>
-          </div>
-        </section>
-      </div>
-    }
-
-    <!-- TAB 2: ABOUT -->
-    @if (currentTab() === 'about') {
-      <div class="max-w-4xl mx-auto animate-in fade-in duration-300">
-        <header class="text-center mb-16">
-          <span class="text-xs font-bold uppercase tracking-widest text-[#0a2540] bg-[#0a2540]/10 px-4 py-1.5 rounded-full inline-block mb-3">Professional Profile</span>
-          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-slate-900 mb-3">About Rishi Jha</h1>
-          <p class="font-serif text-lg text-slate-500 italic">Strategic Counsel in Financial Compliance & Taxation</p>
-        </header>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center mb-16 bg-white p-8 sm:p-12 rounded-3xl shadow-xl border border-slate-200">
-          <div class="aspect-[4/5] bg-slate-200 rounded-2xl overflow-hidden shadow-lg">
-            <img src="https://lh3.googleusercontent.com/d/13R7F8Dx9lous4OgZ908EjAvY3uTL1jgt" alt="Rishi Jha" class="w-full h-full object-cover" referrerpolicy="no-referrer" />
-          </div>
-          <div>
-            <h2 class="font-serif text-3xl font-bold text-slate-900 mb-4">Mission & Vision</h2>
-            <p class="text-slate-600 mb-4 leading-relaxed">
-              Based in Delhi, I provide high-tier financial oversight and specialized tax planning for growth-oriented businesses. Accounting isn't just about balancing books—it's about creating a clear roadmap for financial stability.
-            </p>
-            <p class="text-slate-600 mb-8 leading-relaxed">
-              From complex GST frameworks to meticulous auditing, my practice is built on transparency, precision, and proactive compliance.
-            </p>
-            <button (click)="switchTab('contact')" class="bg-[#0a2540] text-white px-8 py-3.5 rounded-xl font-medium shadow-md hover:bg-[#0d3157] transition-all cursor-pointer flex items-center gap-2">
-              <span>Discuss Your Requirements</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow light-eyebrow"><span class="eyebrow-rule"></span> GOOD BUSINESS STARTS WITH CLARITY</div>
+        <h1>Accounting, Taxation <em>&amp;</em> Business Compliance, <span>Simplified.</span></h1>
+        <p class="hero-lede">Professional financial and compliance solutions helping businesses stay organised, compliant and ready to grow.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#contact">Get started <span aria-hidden="true">↗</span></a>
+          <a class="button button-ghost" href="#services">Explore services <span aria-hidden="true">↓</span></a>
         </div>
-
-        <h2 class="font-serif text-3xl font-bold text-slate-900 text-center mb-8">Core Expertise</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          @for (item of expertise; track item.title) {
-            <div class="bg-white p-8 rounded-2xl shadow-md border border-slate-200/80 hover:border-[#0a2540] transition-all">
-              <div class="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center text-[#0a2540] mb-5">
-                <i [attr.data-lucide]="item.icon" class="w-7 h-7"></i>
-              </div>
-              <h3 class="font-serif text-xl font-bold text-slate-900 mb-2">{{ item.title }}</h3>
-              <p class="text-slate-600 text-sm leading-relaxed">{{ item.description }}</p>
-            </div>
-          }
-        </div>
+        <div class="hero-note"><span class="note-check">✓</span><span>Clear advice. Thoughtful support.<br><b>Built around your business.</b></span></div>
       </div>
-    }
 
-    <!-- TAB 3: SERVICES -->
-    @if (currentTab() === 'services') {
-      <div class="max-w-6xl mx-auto animate-in fade-in duration-300">
-        <header class="text-center mb-16">
-          <span class="text-xs font-bold uppercase tracking-widest text-[#0a2540] bg-[#0a2540]/10 px-4 py-1.5 rounded-full inline-block mb-3">Comprehensive Solutions</span>
-          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-slate-900 mb-3">Our Services</h1>
-          <p class="font-serif text-lg text-slate-500 italic max-w-xl mx-auto">Tailored financial solutions designed to empower your business growth and ensure regulatory compliance.</p>
-        </header>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-          @for (service of servicesList; track service.title) {
-            <div class="bg-white p-8 rounded-2xl shadow-md border border-slate-200/80 hover:border-[#0a2540] hover:-translate-y-1 transition-all flex flex-col justify-between">
-              <div>
-                <div class="w-14 h-14 bg-slate-100 rounded-xl flex items-center justify-center text-[#0a2540] mb-5">
-                  <i [attr.data-lucide]="service.icon" class="w-7 h-7"></i>
-                </div>
-                <h3 class="font-serif text-xl font-bold text-slate-900 mb-3">{{ service.title }}</h3>
-                <p class="text-slate-600 text-sm leading-relaxed mb-6">{{ service.description }}</p>
-              </div>
-              <button (click)="switchTab('contact')" class="text-[#0a2540] font-semibold text-sm flex items-center gap-2 hover:gap-3 transition-all cursor-pointer">
-                <span>Inquire Now</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          }
+      <div class="hero-art" aria-label="Illustration of an organised business finance dashboard" role="img">
+        <div class="art-glow"></div>
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="dashboard-card">
+          <div class="dash-top"><div><small>BUSINESS SNAPSHOT</small><strong>Numbers in good order.</strong></div><span class="dash-status"><i></i> ON TRACK</span></div>
+          <div class="dash-divider"></div>
+          <div class="dash-summary"><div><small>COMPLIANCE OVERVIEW</small><strong>Ready for what’s next</strong></div><span class="summary-icon">↗</span></div>
+          <div class="progress-track"><span></span></div>
+          <div class="dash-labels"><span>Records organised</span><b>In focus</b></div>
+          <div class="dash-grid">
+            <div class="dash-metric"><span class="metric-icon metric-olive">₹</span><small>ACCOUNTING</small><b>Books in order</b><span>Consistent records</span></div>
+            <div class="dash-metric"><span class="metric-icon metric-sand">✓</span><small>COMPLIANCE</small><b>Deadlines mapped</b><span>Fewer surprises</span></div>
+          </div>
+          <div class="dash-bottom"><span class="dash-avatar">RJ</span><span>Personal attention, at every step</span><span class="dash-arrow">↗</span></div>
         </div>
+        <div class="float-note"><span class="float-note-mark">✳</span><span><b>Clarity you can work with</b><small>Finance, made more manageable</small></span></div>
+        <div class="art-caption">PRACTICAL FINANCIAL SUPPORT<br><span>FOR YOUR NEXT CHAPTER</span></div>
       </div>
-    }
+      <div class="hero-bottomline"><span>01 — BUILT FOR BUSINESS OWNERS</span><span>SCROLL TO EXPLORE <b>↓</b></span></div>
+    </section>
 
-    <!-- TAB 4: CONTACT -->
-    @if (currentTab() === 'contact') {
-      <div class="max-w-4xl mx-auto animate-in fade-in duration-300">
-        <header class="text-center mb-12">
-          <span class="text-xs font-bold uppercase tracking-widest text-[#0a2540] bg-[#0a2540]/10 px-4 py-1.5 rounded-full inline-block mb-3">Get In Touch</span>
-          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-[#0a2540] mb-3">Let's Discuss Your Financial Needs</h1>
-          <p class="text-slate-600 max-w-xl mx-auto">We respond to all professional inquiries within 24 business hours.</p>
-        </header>
+    <section class="trust-strip" aria-label="Service highlights">
+      <div><span class="trust-index">01</span><span><b>Stay compliant</b><small>Timely, considered support</small></span></div>
+      <div><span class="trust-index">02</span><span><b>Know your numbers</b><small>Organised financial records</small></span></div>
+      <div><span class="trust-index">03</span><span><b>Focus on growth</b><small>Support that fits your needs</small></span></div>
+      <div class="trust-location"><span class="location-dot"></span> SERVING BUSINESSES IN DELHI &amp; BEYOND</div>
+    </section>
 
-        @if (!isSubmitted()) {
-          <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid md:grid-cols-5">
-            <!-- Sidebar info -->
-            <div class="md:col-span-2 bg-[#0a2540] text-white p-8 flex flex-col justify-between">
-              <div>
-                <h3 class="font-serif text-2xl font-bold mb-4">Contact Info</h3>
-                <p class="text-slate-300 text-sm mb-8 leading-relaxed">Reach out directly or send an inquiry for professional tax advisory.</p>
-                
-                <ul class="space-y-6 text-sm">
-                  <li class="flex items-start gap-3">
-                    <i data-lucide="map-pin" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                    <span class="text-slate-300 text-xs leading-relaxed">Professional Tax & Accounting Chambers, Delhi</span>
-                  </li>
-                  <li class="flex items-start gap-3">
-                    <i data-lucide="mail" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                    <span class="text-slate-300 text-xs">rishijha&#64;tuta.io</span>
-                  </li>
-                  <li class="flex items-start gap-3">
-                    <i data-lucide="phone" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
-                    <span class="text-slate-300 text-xs">+91 8882860226</span>
-                  </li>
-                </ul>
-              </div>
-              <div class="mt-8 text-xs text-slate-400 pt-6 border-t border-white/10">
-                Confidentiality guaranteed under professional privilege.
-              </div>
-            </div>
+    <section class="section services-section" id="services">
+      <div class="section-heading">
+        <div><div class="eyebrow"><span class="eyebrow-rule"></span> WHAT WE CAN HELP WITH</div><h2>Good work behind<br><em>every good decision.</em></h2></div>
+        <div class="section-intro"><p>From the first registration to the everyday detail, get practical financial support that keeps your business moving.</p><a href="#contact" class="text-link" (click)="goToContact('GST compliance')">Talk through your needs <span>↗</span></a></div>
+      </div>
 
-            <!-- Form -->
-            <div class="md:col-span-3 p-8 sm:p-10">
-              <form [formGroup]="contactForm" (ngSubmit)="onContactSubmit()" class="space-y-5">
-                @if (formError()) {
-                  <div class="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">
-                    {{ formError() }}
-                  </div>
-                }
-
-                <div>
-                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Full Name *</label>
-                  <input type="text" formControlName="name" placeholder="John Doe" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0a2540] outline-none text-sm" />
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Email *</label>
-                    <input type="email" formControlName="email" placeholder="john&#64;example.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0a2540] outline-none text-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Phone</label>
-                    <input type="tel" formControlName="phone" placeholder="+91 0000000000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0a2540] outline-none text-sm" />
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Service Required *</label>
-                  <select formControlName="serviceType" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0a2540] outline-none text-sm bg-white">
-                    <option value="tax-filing">Income Tax & ITR Filing</option>
-                    <option value="gst">GST Registration & Filing</option>
-                    <option value="bookkeeping">Bookkeeping & MIS Reports</option>
-                    <option value="advisory">Strategic Tax Advisory</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Message *</label>
-                  <textarea formControlName="message" rows="4" placeholder="Briefly describe your requirements..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0a2540] outline-none text-sm"></textarea>
-                </div>
-
-                <button type="submit" [disabled]="isSubmitting()" class="w-full bg-[#0a2540] text-white py-4 rounded-xl font-semibold hover:bg-[#0d3157] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70">
-                  @if (isSubmitting()) {
-                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
-                    <span>Sending Inquiry...</span>
-                  } @else {
-                    <span>Send Message</span>
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                  }
-                </button>
-              </form>
-            </div>
-          </div>
-        } @else {
-          <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-12 text-center max-w-lg mx-auto">
-            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
-              <i data-lucide="check" class="w-8 h-8"></i>
-            </div>
-            <h3 class="font-serif text-2xl font-bold text-[#0a2540] mb-3">Inquiry Sent Successfully!</h3>
-            <p class="text-slate-600 text-sm mb-8">Thank you. Rishi Jha's advisory team will review your requirements and get back to you shortly.</p>
-            <button (click)="resetContact()" class="bg-[#0a2540] text-white px-8 py-3 rounded-xl font-medium cursor-pointer">Send Another Inquiry</button>
-          </div>
+      <div class="service-grid">
+        @for (group of serviceGroups; track group.number) {
+          <article class="service-card reveal-on-scroll">
+            <div class="service-card-top"><span class="service-icon" aria-hidden="true">{{ group.icon }}</span><span class="service-number">{{ group.number }}</span></div>
+            <h3>{{ group.title }}</h3><p>{{ group.intro }}</p>
+            <ul>@for (item of group.items; track item) { <li><span aria-hidden="true">↗</span>{{ item }}</li> }</ul>
+            <button class="card-link" type="button" (click)="goToContact(group.title)">Ask about {{ group.title.toLowerCase() }} <span>→</span></button>
+          </article>
         }
       </div>
-    }
+      <div class="services-footnote"><span class="footnote-star">✳</span><p><b>Not sure where to start?</b> Share what you’re working on and we’ll help you find the right place to begin.</p><a href="#contact" class="button button-dark" (click)="goToContact()">Discuss your needs <span>↗</span></a></div>
+    </section>
 
-  </main>
+    <section class="plans-section" id="plans">
+      <div class="section plan-heading">
+        <div class="eyebrow light-eyebrow"><span class="eyebrow-rule"></span> STRAIGHTFORWARD SUPPORT, CLEAR OPTIONS</div>
+        <div class="plan-title-row"><h2>Find your level<br><em>of support.</em></h2><p>Choose a plan that fits how you work today. If your requirements don’t fit a package, we’ll shape an engagement around them.</p></div>
+      </div>
 
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-[#0a2540] text-slate-300 border-t border-slate-800 mt-20">
-    <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-400">
-      <p>&copy; 2026 Rishi Jha. All rights reserved. Professional Tax & Accounting Services.</p>
-    </div>
-  </footer>
-
-  <!-- ==================== SECURE CLIENT PORTAL MODAL ==================== -->
-  @if (isModalVisible()) {
-    <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-        <div class="bg-slate-50 px-6 py-5 border-b border-slate-200 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-[#0a2540]/10 flex items-center justify-center text-[#0a2540]">
-              <i data-lucide="shield-check" class="w-5 h-5"></i>
+      <div class="pricing-grid">
+        <article class="price-card basic-card reveal-on-scroll">
+          <div class="price-card-head"><span class="plan-kicker">01 / STARTER SUPPORT</span><span class="plan-badge">A SOLID START</span></div>
+          <h3>Basic Business<br>Compliance Plan</h3>
+          <p class="plan-description">The essentials for a small business looking for reliable, everyday compliance.</p>
+          <div class="eligibility"><span>SUITABLE FOR</span><p>Turnover up to ₹50 lakh annually <i>·</i> Up to 250 bills per financial year</p></div>
+          <div class="price-area" aria-live="polite">
+            <div class="billing-switch" role="group" aria-label="Basic plan billing period">
+              <button type="button" (click)="setBasicCycle('monthly')" [class.selected]="basicCycle() === 'monthly'" [attr.aria-pressed]="basicCycle() === 'monthly'">Monthly</button>
+              <button type="button" (click)="setBasicCycle('quarterly')" [class.selected]="basicCycle() === 'quarterly'" [attr.aria-pressed]="basicCycle() === 'quarterly'">Quarterly</button>
+              <button type="button" (click)="setBasicCycle('yearly')" [class.selected]="basicCycle() === 'yearly'" [attr.aria-pressed]="basicCycle() === 'yearly'">Yearly</button>
             </div>
-            <h3 class="font-serif text-xl font-bold text-[#0a2540]">Secure Client Portal</h3>
+            <div class="price-line"><span class="rupee">₹</span><strong>{{ basicPrice | number:'1.0-0' }}</strong><span class="price-period">/ {{ basicCycle() === 'monthly' ? 'month' : basicCycle() === 'quarterly' ? 'quarter' : 'year' }}</span></div>
+            @if (basicSavings > 0) { <div class="saving-note"><span>✓</span> Save ₹{{ basicSavings | number:'1.0-0' }}{{ basicCycle() === 'yearly' ? ' annually' : ' vs monthly billing' }} @if (basicCycle() === 'yearly') { <b>· ~33% off</b> }</div> } @else { <div class="saving-note quiet-note">Billed monthly. Change plans as your needs grow.</div> }
           </div>
-          <button (click)="closeModal()" class="text-slate-400 hover:text-slate-700 p-2 rounded-lg cursor-pointer">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
+          <div class="included-list"><span class="list-label">WHAT’S INCLUDED</span><ul>@for (benefit of basicBenefits; track benefit) { <li><span>✓</span>{{ benefit }}</li> }</ul></div>
+          <a class="button button-dark full-button" [href]="whatsappLink('the Basic Business Compliance Plan — ' + basicCycle() + ' billing')" target="_blank" rel="noopener noreferrer">Choose Basic plan <span>↗</span></a>
+          <div class="plan-foot">Good fundamentals. A little more room to focus.</div>
+        </article>
+
+        <article class="price-card advanced-card reveal-on-scroll">
+          <div class="featured-label"><span>✳</span> MORE HANDS-ON SUPPORT</div>
+          <div class="price-card-head"><span class="plan-kicker">02 / COMPLETE SUPPORT</span><span class="plan-badge">MOST COMPREHENSIVE</span></div>
+          <h3>Advanced Business<br>Compliance Plan</h3>
+          <p class="plan-description">A broader compliance and accounting partnership for businesses with more moving parts.</p>
+          <div class="eligibility"><span>BUILT FOR</span><p>Growing businesses that need more regular, hands-on compliance assistance</p></div>
+          <div class="price-area" aria-live="polite">
+            <div class="billing-switch" role="group" aria-label="Advanced plan billing period">
+              <button type="button" (click)="setAdvancedCycle('monthly')" [class.selected]="advancedCycle() === 'monthly'" [attr.aria-pressed]="advancedCycle() === 'monthly'">Monthly</button>
+              <button type="button" (click)="setAdvancedCycle('yearly')" [class.selected]="advancedCycle() === 'yearly'" [attr.aria-pressed]="advancedCycle() === 'yearly'">Yearly</button>
+            </div>
+            <div class="price-line"><span class="rupee">₹</span><strong>{{ advancedPrice | number:'1.0-0' }}</strong><span class="price-period">/ {{ advancedCycle() === 'yearly' ? 'year' : 'month' }}</span></div>
+            @if (advancedSavings > 0) { <div class="saving-note"><span>✓</span> Save ₹{{ advancedSavings | number:'1.0-0' }} per year <b>· ~31% off against ₹41,988 at monthly rates</b></div> } @else { <div class="saving-note quiet-note">Monthly billing. Cancel or change at renewal.</div> }
+          </div>
+          <div class="included-list"><span class="list-label">WHAT’S INCLUDED</span><ul>@for (benefit of advancedBenefits; track benefit) { <li><span>✓</span>{{ benefit }}</li> }</ul></div>
+          <a class="button button-light full-button" [href]="whatsappLink('the Advanced Business Compliance Plan — ' + advancedCycle() + ' billing')" target="_blank" rel="noopener noreferrer">Choose Advanced plan <span>↗</span></a>
+          <div class="plan-foot">More coverage. A closer working relationship.</div>
+        </article>
+
+        <article class="price-card custom-card reveal-on-scroll">
+          <div class="price-card-head"><span class="plan-kicker">03 / MADE AROUND YOU</span><span class="custom-spark">✳</span></div>
+          <h3>Your Business.<br>Your Requirements.<br><em>Your Customised Solution.</em></h3>
+          <p class="plan-description">Every business is different. Get a fully customised professional solution based on your actual business needs.</p>
+          <div class="custom-price"><span>PRICING</span><strong>Customised<br>quotation</strong><small>Defined together, with a clear scope.</small></div>
+          <div class="included-list"><span class="list-label">TAILORED TO YOUR NEEDS</span><ul>@for (benefit of customBenefits; track benefit) { <li><span>✳</span>{{ benefit }}</li> }</ul></div>
+          <a class="button button-dark full-button" [href]="whatsappLink('a customised business solution and quotation')" target="_blank" rel="noopener noreferrer">Discuss your requirements <span>↗</span></a>
+          <div class="plan-foot">No fixed price. No one-size-fits-all scope.</div>
+        </article>
+      </div>
+      <div class="support-note"><span class="support-clock">◷</span><div><b>Here when your business day needs us.</b><span>Monday to Saturday, 10:00 AM–6:00 PM <i>·</i> Sunday: Closed</span></div><span class="support-applies">APPLIES TO ALL PLANS</span></div>
+      <p class="pricing-disclaimer">Plan suitability and final scope are confirmed after understanding your business requirements. Prices shown in Indian rupees.</p>
+    </section>
+
+    <section class="about-section section" id="about">
+      <div class="about-visual reveal-on-scroll">
+        <div class="about-visual-bg"></div>
+        <div class="about-quote-card"><span class="quote-mark">“</span><p>When your numbers are clear, the next decision gets easier.</p><span class="quote-rule"></span><small>THE VALUE OF GOOD ACCOUNTING</small></div>
+        <div class="about-stamp"><span>RJ</span><small>FINANCIAL<br>CLARITY</small></div>
+        <div class="about-visual-caption">THOUGHTFUL SUPPORT<br><span>FOR THE WORK AHEAD</span></div>
+      </div>
+      <div class="about-copy reveal-on-scroll"><div class="eyebrow"><span class="eyebrow-rule"></span> A PRACTICAL PARTNER</div><h2>More than keeping up.<br><em>Ready for what’s next.</em></h2>
+        <p>Good accounting is about more than meeting a deadline. It gives you a clearer view of where your business stands and the confidence to make the next call.</p>
+        <p>Rishi Jha provides accounting, taxation and compliance support from Delhi, with a focus on thoughtful service, clear communication and the details that keep a business organised.</p>
+        <div class="about-principles"><div><span>01</span><b>Clarity first</b><small>Understand the numbers, not just the forms.</small></div><div><span>02</span><b>Personal attention</b><small>Support shaped around your requirements.</small></div><div><span>03</span><b>Steady follow-through</b><small>Keep the recurring work in view.</small></div></div>
+        <a class="text-link" href="#contact" (click)="goToContact()">Start a conversation <span>↗</span></a>
+      </div>
+    </section>
+
+    <section class="contact-section" id="contact">
+      <div class="contact-inner">
+        <div class="contact-copy"><div class="eyebrow light-eyebrow"><span class="eyebrow-rule"></span> YOUR NEXT STEP STARTS HERE</div><h2>Let’s make the<br><em>numbers make sense.</em></h2><p>Tell us a little about your business and what you need. We’ll take it from there.</p>
+          <div class="contact-links"><a href="mailto:rishijha@tuta.io"><span class="contact-link-icon">✉</span><span><small>EMAIL</small><b>rishijha&#64;tuta.io</b></span><span class="contact-link-arrow">↗</span></a><a href="tel:+918882860226"><span class="contact-link-icon">⌕</span><span><small>PHONE</small><b>+91 8882860226</b></span><span class="contact-link-arrow">↗</span></a></div>
+          <a class="whatsapp-link" [href]="whatsappLink('a new business enquiry')" target="_blank" rel="noopener noreferrer"><span class="whatsapp-mark">◉</span> Contact on WhatsApp <span>↗</span></a>
         </div>
-        <div class="p-6">
-          <p class="text-slate-600 text-sm mb-6">Enter your provided access code to view protected documents and financial filings.</p>
-          
-          <input 
-            type="password" 
-            [value]="passwordInput()" 
-            (input)="passwordInput.set($any($event.target).value); errorMessage.set('')" 
-            (keydown)="handleKey($event)" 
-            placeholder="Enter Access Code" 
-            class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0a2540] outline-none text-sm font-medium mb-2" />
-
-          @if (errorMessage()) {
-            <p class="text-rose-600 text-xs font-semibold mb-4">{{ errorMessage() }}</p>
-          }
-
-          <div class="flex justify-end gap-3 mt-6">
-            <button (click)="closeModal()" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Cancel</button>
-            <button (click)="verifyPassword()" class="px-6 py-2.5 text-sm font-semibold text-white bg-[#0a2540] hover:bg-[#0d3157] rounded-xl shadow-md cursor-pointer flex items-center gap-2">
-              <span>Access Portal</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-          </div>
+        <div class="contact-form-wrap reveal-on-scroll">
+          <form [formGroup]="contactForm" (ngSubmit)="submitEnquiry()" novalidate>
+            <div class="form-title"><span>LET’S GET ACQUAINTED</span><small>Fields marked * are required.</small></div>
+            <div class="form-row"><label>Your name *<input type="text" formControlName="name" autocomplete="name" placeholder="Name" maxlength="100" [attr.aria-invalid]="contactForm.controls.name.invalid && contactForm.controls.name.touched"/>@if (contactForm.controls.name.invalid && contactForm.controls.name.touched) { <small class="field-error">Please enter at least 2 characters.</small> }</label><label>Email address *<input type="email" formControlName="email" autocomplete="email" placeholder="you@company.com" maxlength="254" [attr.aria-invalid]="contactForm.controls.email.invalid && contactForm.controls.email.touched"/>@if (contactForm.controls.email.invalid && contactForm.controls.email.touched) { <small class="field-error">Enter a valid email address.</small> }</label></div>
+            <div class="form-row"><label>Phone number<input type="tel" formControlName="phone" autocomplete="tel" placeholder="Optional" maxlength="30"/></label><label>What do you need help with? *<select formControlName="service"><option>GST compliance</option><option>Income tax</option><option>Accounting & bookkeeping</option><option>TDS/TCS returns</option><option>Business registration</option><option>Basic Business Compliance Plan</option><option>Advanced Business Compliance Plan</option><option>Custom business solution</option><option>Something else</option></select></label></div>
+            <label class="message-label">A little about your requirements *<textarea formControlName="message" rows="3" placeholder="What would you like help with?" maxlength="1500" [attr.aria-invalid]="contactForm.controls.message.invalid && contactForm.controls.message.touched"></textarea>@if (contactForm.controls.message.invalid && contactForm.controls.message.touched) { <small class="field-error">Please add at least 10 characters.</small> }</label>
+            @if (enquiryNotice()) { <p class="form-notice" role="status">{{ enquiryNotice() }}</p> }
+            <button class="button button-form" type="submit" [disabled]="submitting()">{{ submitting() ? 'Preparing your enquiry…' : 'Prepare email enquiry' }} <span>↗</span></button>
+            <p class="form-privacy">This opens your email app to send the enquiry directly to Rishi Jha.</p>
+          </form>
         </div>
       </div>
-    </div>
-  }
+    </section>
+  </main>
 
+  <footer class="site-footer">
+    <div class="footer-main">
+      <div class="footer-brand"><a class="brand footer-brand-link" href="#home"><span class="brand-mark"><svg viewBox="0 0 36 36" fill="none"><path d="M7 27V9h10.5a6 6 0 0 1 0 12H7m8 0 8 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 9h4M28 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="brand-copy"><strong>Rishi Jha</strong><small>ACCOUNTING · TAX · COMPLIANCE</small></span></a><p>Professional financial and compliance support to help your business stay organised and ready to grow.</p></div>
+      <div class="footer-column"><span>EXPLORE</span><a href="#services">Services</a><a href="#plans">Plans & pricing</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+      <div class="footer-column"><span>GET IN TOUCH</span><a href="mailto:rishijha@tuta.io">rishijha&#64;tuta.io</a><a href="tel:+918882860226">+91 8882860226</a><a href="https://www.linkedin.com/in/rishi-jha-902757327/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></div>
+      <div class="footer-hours"><span>SUPPORT HOURS</span><b>Monday–Saturday</b><p>10:00 AM–6:00 PM</p><b>Sunday</b><p>Closed</p></div>
+    </div>
+    <div class="footer-bottom"><span>© {{ 2026 }} Rishi Jha. All rights reserved.</span><span>Accounting · Taxation · Business Compliance</span><a href="#home">Back to top ↑</a></div>
+  </footer>
+  @if (authError()) { <div class="auth-toast" role="status">{{ authError() }}</div> }
 </div>
