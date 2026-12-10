@@ -92,15 +92,16 @@
           <div class="price-card-head"><span class="plan-kicker">01 / STARTER SUPPORT</span><span class="plan-badge">A SOLID START</span></div>
           <h3>Basic Business<br>Compliance Plan</h3>
           <p class="plan-description">The essentials for a small business looking for reliable, everyday compliance.</p>
-          <div class="eligibility"><span>SUITABLE FOR</span><p>Turnover up to ₹50 lakh annually <i>·</i> Up to 250 bills per financial year</p></div>
+          <div class="eligibility"><span>SUITABLE FOR</span><p>Annual turnover up to ₹50 lakh <i>·</i> Maximum 50 bills per financial year</p></div>
           <div class="price-area" aria-live="polite">
             <div class="billing-switch" role="group" aria-label="Basic plan billing period">
               <button type="button" (click)="setBasicCycle('monthly')" [class.selected]="basicCycle() === 'monthly'" [attr.aria-pressed]="basicCycle() === 'monthly'">Monthly</button>
               <button type="button" (click)="setBasicCycle('quarterly')" [class.selected]="basicCycle() === 'quarterly'" [attr.aria-pressed]="basicCycle() === 'quarterly'">Quarterly</button>
-              <button type="button" (click)="setBasicCycle('yearly')" [class.selected]="basicCycle() === 'yearly'" [attr.aria-pressed]="basicCycle() === 'yearly'">Yearly</button>
+              <button class="yearly-option" type="button" (click)="setBasicCycle('yearly')" [class.selected]="basicCycle() === 'yearly'" [attr.aria-pressed]="basicCycle() === 'yearly'">Yearly <span class="yearly-badge">BEST VALUE</span></button>
             </div>
             <div class="price-line"><span class="rupee">₹</span><strong>{{ basicPrice | number:'1.0-0' }}</strong><span class="price-period">/ {{ basicCycle() === 'monthly' ? 'month' : basicCycle() === 'quarterly' ? 'quarter' : 'year' }}</span></div>
-            @if (basicSavings > 0) { <div class="saving-note"><span>✓</span> Save ₹{{ basicSavings | number:'1.0-0' }}{{ basicCycle() === 'yearly' ? ' annually' : ' vs monthly billing' }} @if (basicCycle() === 'yearly') { <b>· ~33% off</b> }</div> } @else { <div class="saving-note quiet-note">Billed monthly. Change plans as your needs grow.</div> }
+            @if (basicSavings > 0) { <div class="saving-note" [class.highlight-saving]="basicCycle() === 'yearly'"><span>✓</span> Save ₹{{ basicSavings | number:'1.0-0' }}{{ basicCycle() === 'yearly' ? ' annually' : ' vs monthly billing' }} @if (basicCycle() === 'yearly') { <b>· ~33% off</b> }</div> } @else { <div class="saving-note quiet-note">Billed monthly. Change plans as your needs grow.</div> }
+            @if (basicCycle() === 'yearly') { <div class="monthly-equivalent">≈ ₹{{ basicMonthlyEquivalent | number:'1.0-0' }} / month when billed yearly</div> }
           </div>
           <div class="included-list"><span class="list-label">WHAT’S INCLUDED</span><ul>@for (benefit of basicBenefits; track benefit) { <li><span>✓</span>{{ benefit }}</li> }</ul></div>
           <a class="button button-dark full-button" [href]="whatsappLink('the Basic Business Compliance Plan — ' + basicCycle() + ' billing')" target="_blank" rel="noopener noreferrer">Choose Basic plan <span>↗</span></a>
@@ -116,10 +117,11 @@
           <div class="price-area" aria-live="polite">
             <div class="billing-switch" role="group" aria-label="Advanced plan billing period">
               <button type="button" (click)="setAdvancedCycle('monthly')" [class.selected]="advancedCycle() === 'monthly'" [attr.aria-pressed]="advancedCycle() === 'monthly'">Monthly</button>
-              <button type="button" (click)="setAdvancedCycle('yearly')" [class.selected]="advancedCycle() === 'yearly'" [attr.aria-pressed]="advancedCycle() === 'yearly'">Yearly</button>
+              <button class="yearly-option" type="button" (click)="setAdvancedCycle('yearly')" [class.selected]="advancedCycle() === 'yearly'" [attr.aria-pressed]="advancedCycle() === 'yearly'">Yearly <span class="yearly-badge">RECOMMENDED</span></button>
             </div>
             <div class="price-line"><span class="rupee">₹</span><strong>{{ advancedPrice | number:'1.0-0' }}</strong><span class="price-period">/ {{ advancedCycle() === 'yearly' ? 'year' : 'month' }}</span></div>
-            @if (advancedSavings > 0) { <div class="saving-note"><span>✓</span> Save ₹{{ advancedSavings | number:'1.0-0' }} per year <b>· ~31% off against ₹41,988 at monthly rates</b></div> } @else { <div class="saving-note quiet-note">Monthly billing. Cancel or change at renewal.</div> }
+            @if (advancedSavings > 0) { <div class="saving-note highlight-saving"><span>✓</span> Save ₹{{ advancedSavings | number:'1.0-0' }} per year <b>· ~31% off</b></div> } @else { <div class="saving-note quiet-note">Monthly billing. Cancel or change at renewal.</div> }
+            @if (advancedCycle() === 'yearly') { <div class="monthly-equivalent">≈ ₹{{ advancedMonthlyEquivalent | number:'1.0-0' }} / month · ₹41,988 at monthly rates</div> }
           </div>
           <div class="included-list"><span class="list-label">WHAT’S INCLUDED</span><ul>@for (benefit of advancedBenefits; track benefit) { <li><span>✓</span>{{ benefit }}</li> }</ul></div>
           <a class="button button-light full-button" [href]="whatsappLink('the Advanced Business Compliance Plan — ' + advancedCycle() + ' billing')" target="_blank" rel="noopener noreferrer">Choose Advanced plan <span>↗</span></a>
