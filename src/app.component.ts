@@ -27,8 +27,8 @@ export class AppComponent {
   };
 
   readonly mobileMenuOpen = signal(false);
-  readonly basicCycle = signal<BillingCycle>('monthly');
-  readonly advancedCycle = signal<'monthly' | 'yearly'>('monthly');
+  readonly basicCycle = signal<BillingCycle>('yearly');
+  readonly advancedCycle = signal<'monthly' | 'yearly'>('yearly');
   readonly submitting = signal(false);
   readonly enquiryNotice = signal('');
   readonly contactForm = this.fb.group({
@@ -64,10 +64,10 @@ export class AppComponent {
 
   readonly basicBenefits = [
     'GST registration assistance', 'Monthly GST compliance', 'Income tax return filing',
-    'Bookkeeping up to 250 bills annually', 'Basic accounting support', 'Routine compliance assistance',
+    'Bookkeeping up to 50 bills annually', 'Basic accounting support', 'Routine compliance assistance',
   ];
   readonly advancedBenefits = [
-    'Bookkeeping up to 100 bills', 'E-Way Bill generation', 'E-Invoicing assistance',
+    'Bookkeeping up to 150 bills', 'E-Way Bill generation', 'E-Invoicing assistance',
     'GST and other tax compliances', 'Income tax compliance', 'Additional statutory compliance support',
     'One business planning consultation', 'Dedicated compliance assistance',
   ];
@@ -106,13 +106,19 @@ export class AppComponent {
     return { monthly: 2499, quarterly: 5999, yearly: 19999 }[this.basicCycle()];
   }
   get basicSavings(): number {
-    return { monthly: 0, quarterly: 1498, yearly: 10001 }[this.basicCycle()];
+    return { monthly: 0, quarterly: 1498, yearly: 9989 }[this.basicCycle()];
+  }
+  get basicMonthlyEquivalent(): number {
+    return Math.round(19999 / 12);
   }
   get advancedPrice(): number {
     return this.advancedCycle() === 'yearly' ? 28999 : 3499;
   }
   get advancedSavings(): number {
     return this.advancedCycle() === 'yearly' ? 12989 : 0;
+  }
+  get advancedMonthlyEquivalent(): number {
+    return Math.round(28999 / 12);
   }
 
   setBasicCycle(cycle: BillingCycle): void { this.basicCycle.set(cycle); }
