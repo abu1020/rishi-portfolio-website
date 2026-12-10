@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" fill="none">
+  <path d="M18 23V13h10M72 13h10v10M82 77v10H72M28 87H18V77" stroke="#D5A66F" stroke-width="1.5" stroke-linecap="square"/>
+  <path d="M29 72V28h19c11 0 17 5.5 17 14.5S59 57 48 57H29m18 0 19 15" stroke="#F5F2EB" stroke-width="5.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M66 29h12v28c0 10-5.6 16-15 16-6 0-10.5-2.2-14-6.8" stroke="#D5A66F" stroke-width="5.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <text x="112" y="54" fill="#F5F2EB" font-family="Manrope, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-1.4">Rishi Jha</text>
+  <path d="M113 67h27" stroke="#D5A66F" stroke-width="1.5"/>
+  <text x="149" y="70" fill="#B8C5BD" font-family="Inter, Arial, sans-serif" font-size="8.5" font-weight="600" letter-spacing="2.3">ACCOUNTING · TAX · ADVISORY</text>
+</svg>
