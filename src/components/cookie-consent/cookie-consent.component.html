@@ -1,0 +1,157 @@
+@if (cookieService.bannerVisible() && !cookieService.settingsOpen()) {
+  <aside
+    class="cookie-banner"
+    role="dialog"
+    aria-labelledby="cookie-banner-heading"
+    aria-describedby="cookie-banner-desc"
+  >
+    <div class="cookie-banner-top">
+      <div class="cookie-banner-title-wrap">
+        <span class="cookie-gold-rule" aria-hidden="true"></span>
+        <h2 id="cookie-banner-heading">Your Privacy Matters</h2>
+      </div>
+      <button
+        type="button"
+        class="cookie-close-btn"
+        (click)="cookieService.dismissBannerWithoutConsent()"
+        aria-label="Close banner without granting optional cookies"
+        title="Close without consenting to optional cookies"
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <p id="cookie-banner-desc" class="cookie-banner-copy">
+      We use essential cookies to provide a secure and reliable experience. With your consent, additional cookies may be used to improve website functionality and understand usage.
+    </p>
+
+    <div class="cookie-banner-links">
+      <a routerLink="/cookie-policy">Cookie Policy</a>
+      <span aria-hidden="true">·</span>
+      <a routerLink="/privacy-policy">Privacy Policy</a>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="cookie-settings-link" (click)="cookieService.openSettings()">
+        Cookie Settings
+      </button>
+    </div>
+
+    <div class="cookie-banner-actions">
+      <button type="button" class="cookie-btn cookie-btn-secondary" (click)="cookieService.rejectOptional()">
+        Reject Optional Cookies
+      </button>
+      <button type="button" class="cookie-btn cookie-btn-primary" (click)="cookieService.acceptAll()">
+        Accept All Cookies
+      </button>
+    </div>
+  </aside>
+}
+
+@if (cookieService.settingsOpen()) {
+  <div class="cookie-modal-backdrop" role="presentation" (click)="cookieService.closeSettings()">
+    <div
+      class="cookie-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cookie-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="cookie-modal-header">
+        <div>
+          <span class="cookie-modal-kicker">PREFERENCE CENTER</span>
+          <h2 id="cookie-modal-title">Cookie Settings</h2>
+        </div>
+        <button
+          type="button"
+          class="cookie-close-btn cookie-close-dark"
+          (click)="cookieService.closeSettings()"
+          aria-label="Close cookie settings"
+        >
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="cookie-modal-intro">
+        Manage your privacy preferences for the Rishi Jha platform. Strictly necessary cookies remain active to support authentication, session security, and consent storage. Optional categories stay off unless you enable them.
+      </p>
+
+      <div class="cookie-categories">
+        <div class="cookie-category">
+          <div class="cookie-category-info">
+            <div class="cookie-category-head">
+              <h3>1. Strictly Necessary Cookies</h3>
+              <span class="cookie-locked-status">Always active</span>
+            </div>
+            <p>Required for secure customer authentication, session integrity, route protection, and remembering your cookie consent choices.</p>
+          </div>
+        </div>
+
+        <label class="cookie-category cookie-category-toggle">
+          <div class="cookie-category-info">
+            <div class="cookie-category-head">
+              <h3>2. Functional Cookies</h3>
+            </div>
+            <p>Optional preferences such as remembering interface filters or non-essential display conveniences within the customer portal.</p>
+          </div>
+          <input
+            type="checkbox"
+            [checked]="functionalEnabled()"
+            (change)="functionalEnabled.set($any($event.target).checked)"
+            aria-label="Enable Functional Cookies"
+          />
+        </label>
+
+        <label class="cookie-category cookie-category-toggle">
+          <div class="cookie-category-info">
+            <div class="cookie-category-head">
+              <h3>3. Analytics Cookies</h3>
+            </div>
+            <p>Optional usage measurement to help understand page performance and improve portal usability. Not activated without your consent.</p>
+          </div>
+          <input
+            type="checkbox"
+            [checked]="analyticsEnabled()"
+            (change)="analyticsEnabled.set($any($event.target).checked)"
+            aria-label="Enable Analytics Cookies"
+          />
+        </label>
+
+        <label class="cookie-category cookie-category-toggle">
+          <div class="cookie-category-info">
+            <div class="cookie-category-head">
+              <h3>4. Marketing Cookies</h3>
+            </div>
+            <p>Optional campaign attribution cookies, used only if marketing services are implemented. No third-party advertising trackers are currently active.</p>
+          </div>
+          <input
+            type="checkbox"
+            [checked]="marketingEnabled()"
+            (change)="marketingEnabled.set($any($event.target).checked)"
+            aria-label="Enable Marketing Cookies"
+          />
+        </label>
+      </div>
+
+      <div class="cookie-modal-policies">
+        <a routerLink="/cookie-policy" (click)="cookieService.closeSettings()">Read Cookie Policy</a>
+        <span aria-hidden="true">·</span>
+        <a routerLink="/privacy-policy" (click)="cookieService.closeSettings()">Read Privacy Policy</a>
+      </div>
+
+      <div class="cookie-modal-actions">
+        <button type="button" class="cookie-btn cookie-btn-outline" (click)="cookieService.rejectOptional()">
+          Reject Optional
+        </button>
+        <button type="button" class="cookie-btn cookie-btn-outline" (click)="savePreferences()">
+          Save Preferences
+        </button>
+        <button type="button" class="cookie-btn cookie-btn-primary-dark" (click)="cookieService.acceptAll()">
+          Accept All
+        </button>
+      </div>
+    </div>
+  </div>
+}

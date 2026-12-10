@@ -1,0 +1,73 @@
+<div class="legal-page">
+  <header class="legal-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M7 27V9h10.5a6 6 0 0 1 0 12H7m8 0 8 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 9h4M28 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-copy"><strong>Rishi Jha</strong><small>ACCOUNTING · TAX · COMPLIANCE</small></span>
+    </div>
+
+    <div class="legal-header-actions">
+      <button type="button" class="legal-settings-btn" (click)="cookieService.openSettings()">
+        Cookie Settings
+      </button>
+      <a class="legal-back-link" [routerLink]="firebaseService.isAuthenticated() ? '/dashboard' : '/'">
+        {{ firebaseService.isAuthenticated() ? 'Back to Dashboard' : 'Back to Home' }}
+      </a>
+    </div>
+  </header>
+
+  <main class="legal-container">
+    <div class="legal-kicker">DATA PRACTICES &amp; SECURITY</div>
+    <h1>Privacy Policy</h1>
+    <p class="legal-updated">Effective Date: December 2026 · Rishi Jha Accounting &amp; Taxation Practice (Delhi, India)</p>
+
+    <section class="legal-section">
+      <h2>1. Information We Collect</h2>
+      <ul>
+        <li>
+          <strong>Public Enquiries:</strong> When you submit the contact form on the public homepage, the form prepares a direct email draft to <code>rishijha&#64;tuta.io</code> via your email client containing your name, email address, optional phone number, selected service, and message. If you choose the WhatsApp link, you initiate a message directly via WhatsApp.
+        </li>
+        <li>
+          <strong>Customer Portal Accounts:</strong> Customer accounts are provisioned by the practice administrator. We store your unique account identifier, registered email address, display name, and optional business metadata (company name, GSTIN, phone number, and engagement plan) in Cloud Firestore.
+        </li>
+        <li>
+          <strong>Compliance Filings &amp; Portal Requests:</strong> Authenticated customers can view assigned tax/compliance filing summaries and submit consultation requests stored in Cloud Firestore under their account.
+        </li>
+        <li>
+          <strong>Consent Preferences:</strong> Your cookie consent selections are saved locally in your browser via the <code>rj_cookie_consent</code> cookie.
+        </li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2>2. How Data Is Stored and Protected</h2>
+      <p>
+        Customer authentication is handled by Google Firebase Authentication using email and password credentials. Passwords are never stored in Cloud Firestore or exposed in client logs. Portal records in Cloud Firestore are protected by access rules that restrict profile, filing, and consultation documents to the owning authenticated customer or authorized practice administrators.
+      </p>
+    </section>
+
+    <section class="legal-section">
+      <h2>3. How We Use Information</h2>
+      <p>
+        Collected information is used strictly to deliver accounting, GST, income tax, and statutory compliance services, respond to client enquiries, and maintain secure customer portal access. We do not sell customer data or share it with third-party advertising networks.
+      </p>
+    </section>
+
+    <section class="legal-section">
+      <h2>4. Your Choices and Contact</h2>
+      <p>
+        You may update your profile details directly inside the customer portal, manage optional cookies through <strong>Cookie Settings</strong>, or request account corrections or removal by contacting <a href="mailto:rishijha@tuta.io" class="legal-inline-link">rishijha&#64;tuta.io</a>.
+      </p>
+      <div class="legal-action-row">
+        <button type="button" class="cookie-btn cookie-btn-primary-dark" (click)="cookieService.openSettings()">
+          Manage Cookie Preferences
+        </button>
+        <a routerLink="/cookie-policy" class="legal-secondary-link">Read Cookie Policy</a>
+      </div>
+    </section>
+  </main>
+</div>

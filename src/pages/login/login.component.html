@@ -1,0 +1,89 @@
+<main class="login-viewport">
+  <div class="login-backdrop-grid" aria-hidden="true"></div>
+
+  <section class="login-card" aria-labelledby="login-heading">
+    <div class="login-brand-wrap">
+      <div class="brand-mark login-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M7 27V9h10.5a6 6 0 0 1 0 12H7m8 0 8 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 9h4M28 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 id="login-heading" class="login-brand-wordmark">Rishi Jha</h1>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+      @if (errorMessage()) {
+        <div class="login-error-alert" role="alert">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 6.5v4.2M10 13.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <div class="login-field">
+        <label for="login-email">Email Address</label>
+        <input
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="name@company.com"
+          maxlength="254"
+          [attr.aria-invalid]="loginForm.controls.email.invalid && loginForm.controls.email.touched"
+        />
+        @if (loginForm.controls.email.invalid && loginForm.controls.email.touched) {
+          <span class="login-field-error">Enter a valid registered email address.</span>
+        }
+      </div>
+
+      <div class="login-field">
+        <label for="login-password">Password</label>
+        <div class="login-password-wrap">
+          <input
+            id="login-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Enter password"
+            maxlength="128"
+            [attr.aria-invalid]="loginForm.controls.password.invalid && loginForm.controls.password.touched"
+          />
+          <button
+            type="button"
+            class="login-password-toggle"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            [attr.aria-pressed]="showPassword()"
+          >
+            @if (showPassword()) {
+              Hide
+            } @else {
+              Show
+            }
+          </button>
+        </div>
+        @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) {
+          <span class="login-field-error">Password is required (minimum 6 characters).</span>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="login-submit-btn"
+        [disabled]="isSubmitting() || lockoutSeconds() > 0"
+      >
+        @if (isSubmitting()) {
+          <span class="login-spinner" aria-hidden="true"></span>
+          <span>Signing in…</span>
+        } @else if (lockoutSeconds() > 0) {
+          <span>Locked ({{ lockoutSeconds() }}s)</span>
+        } @else {
+          <span>Login</span>
+        }
+      </button>
+    </form>
+  </section>
+</main>

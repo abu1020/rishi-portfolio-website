@@ -2,42 +2,72 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "User profile information for authenticated clients.",
+      "description": "Profile and account metadata for authenticated customers and administrators.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
         "displayName": { "type": "string", "maxLength": 100 },
-        "photoURL": { "type": "string" },
-        "createdAt": { "type": "string" }
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "gstin": { "type": "string", "maxLength": 20 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
       },
-      "required": ["uid", "email", "displayName"]
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "ComplianceFiling": {
+      "title": "Compliance Filing",
+      "description": "Tax, GST, TDS, and accounting filing records assigned to a customer account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["GST", "Income Tax", "TDS/TCS", "Accounting", "Statutory"] },
+        "period": { "type": "string", "maxLength": 60 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Pending", "In Review", "Filed", "Action Required"] },
+        "referenceNumber": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "userId", "title", "category", "period", "dueDate", "status", "createdAt"]
     },
     "Consultation": {
       "title": "Consultation",
-      "description": "Client consultation requests submitted through the contact page.",
+      "description": "Client consultation and service requests submitted from the customer portal.",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 100 },
-        "email": { "type": "string", "format": "email" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
         "phone": { "type": "string", "maxLength": 30 },
-        "serviceType": { "type": "string" },
+        "serviceType": { "type": "string", "maxLength": 80 },
         "message": { "type": "string", "maxLength": 1000 },
-        "createdAt": { "type": "string" }
+        "status": { "type": "string", "enum": ["Submitted", "In Progress", "Resolved"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
       },
-      "required": ["id", "userId", "name", "email", "serviceType", "message", "createdAt"]
+      "required": ["id", "userId", "name", "email", "serviceType", "message", "status", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "UserProfile" },
-      "description": "User profiles data."
+      "description": "Customer and administrator account profiles."
+    },
+    "/filings/{filingId}": {
+      "schema": { "$ref": "ComplianceFiling" },
+      "description": "Customer tax and compliance filing records."
     },
     "/consultations/{consultationId}": {
       "schema": { "$ref": "Consultation" },
-      "description": "Client consultation inquiries."
+      "description": "Customer service and consultation requests."
     }
   }
 }
