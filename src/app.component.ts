@@ -106,7 +106,7 @@ export class AppComponent {
     return { monthly: 2499, quarterly: 5999, yearly: 19999 }[this.basicCycle()];
   }
   get basicSavings(): number {
-    return { monthly: 0, quarterly: 1498, yearly: 10001 }[this.basicCycle()];
+    return { monthly: 0, quarterly: 1498, yearly: 9989 }[this.basicCycle()];
   }
   get basicMonthlyEquivalent(): number {
     return Math.round(19999 / 12);
