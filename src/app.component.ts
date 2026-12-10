@@ -99,7 +99,10 @@ export class AppComponent {
       }
     }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
     const page = this.host.nativeElement as HTMLElement;
-    page.querySelectorAll('.reveal-on-scroll').forEach((element: Element) => this.revealObserver?.observe(element));
+    page.querySelectorAll('.reveal-on-scroll').forEach((element: Element) => {
+      element.classList.add('reveal-ready');
+      this.revealObserver?.observe(element);
+    });
   }
 
   get basicPrice(): number {
