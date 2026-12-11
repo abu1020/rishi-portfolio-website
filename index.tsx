@@ -7,4 +7,4 @@ enableProdMode();
 
 bootstrapApplication(AppComponent, {
   providers: [provideZonelessChangeDetection()],
-}).catch((error) => console.error('Application bootstrap failed:', error));
+}).catch(() => console.error('Application failed to start.'));
