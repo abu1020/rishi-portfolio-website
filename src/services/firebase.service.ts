@@ -4,10 +4,12 @@ import { Router } from '@angular/router';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   User,
-  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  sendEmailVerification,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
@@ -17,7 +19,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocFromServer,
   getDocs,
   getFirestore,
   limit,
@@ -36,23 +37,6 @@ export enum OperationType {
   LIST = 'list',
   GET = 'get',
   WRITE = 'write',
-}
-
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
 }
 
 export interface UserProfile {
@@ -106,38 +90,25 @@ interface LockoutRecord {
 }
 
 const ADMIN_EMAILS = ['abu01510866@gmail.com'];
+// UI-only backoff; Firebase Authentication remains the authoritative abuse control.
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 60_000;
-const LOCKOUT_STORAGE_KEY = 'rj_auth_rate_limit_v1';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, (firebaseConfig as { firestoreDatabaseId: string }).firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export function handleFirestoreError(
-  error: unknown,
+  _error: unknown,
   operationType: OperationType,
-  path: string | null,
+  _path: string | null,
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) ?? [],
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error:', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  // Log only the operation class; paths can contain account identifiers and raw
+  // SDK errors may contain user-provided or account-related details.
+  console.error(`Firestore ${operationType} operation failed.`);
+  const error = new Error('The requested data operation could not be completed.');
+  error.name = 'FirestoreOperationError';
+  throw error;
 }
 
 @Injectable({
@@ -172,6 +143,7 @@ export class FirebaseService {
 
   private authInitResolve?: () => void;
   private readonly authInitPromise: Promise<void>;
+  private authPersistenceConfigured = false;
 
   constructor() {
     this.authInitPromise = new Promise<void>((resolve) => {
@@ -184,44 +156,66 @@ export class FirebaseService {
       return;
     }
 
-    this.restoreLockoutState();
-    setPersistence(auth, browserLocalPersistence).catch(() => {
-      // Fallback to default persistence if storage is restricted
-    });
+    void this.initializeBrowserAuth();
+  }
 
-    onAuthStateChanged(auth, async (user) => {
-      this.currentUser.set(user);
-
-      if (user) {
-        try {
-          await this.ensureUserProfile(user);
-        } catch {
-          // Profile load errors are surfaced through dashboardError when entering dashboard
-        }
-      } else {
-        this.clearPortalData();
+  private async initializeBrowserAuth(): Promise<void> {
+    try {
+      try {
+        await setPersistence(auth, browserSessionPersistence);
+      } catch {
+        // If browser session storage is unavailable, use memory-only auth rather
+        // than falling back to a session that persists across browser restarts.
+        await setPersistence(auth, inMemoryPersistence);
       }
+      this.authPersistenceConfigured = true;
 
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          this.currentUser.set(null);
+          this.clearPortalData();
+          this.authReady.set(true);
+          this.authInitResolve?.();
+          return;
+        }
+
+        if (!user.emailVerified) {
+          await signOut(auth).catch(() => undefined);
+          this.currentUser.set(null);
+          this.clearPortalData();
+          this.authError.set('Please verify your email before accessing the client portal.');
+          this.authReady.set(true);
+          this.authInitResolve?.();
+          return;
+        }
+
+        try {
+          const profile = await this.ensureUserProfile(user);
+          this.userProfile.set(profile);
+          this.currentUser.set(user);
+        } catch {
+          await signOut(auth).catch(() => undefined);
+          this.currentUser.set(null);
+          this.clearPortalData();
+          this.authError.set('This account is not provisioned for portal access. Contact the practice for help.');
+        } finally {
+          this.authReady.set(true);
+          this.authInitResolve?.();
+        }
+      });
+    } catch {
+      await signOut(auth).catch(() => undefined);
+      this.currentUser.set(null);
+      this.clearPortalData();
+      this.authError.set('Secure sign-in could not be initialized in this browser.');
       this.authReady.set(true);
       this.authInitResolve?.();
-    });
-
-    this.testConnection();
+    }
   }
 
   async waitForAuthReady(): Promise<boolean> {
     await this.authInitPromise;
     return this.isAuthenticated();
-  }
-
-  private async testConnection(): Promise<void> {
-    try {
-      await getDocFromServer(doc(db, 'test', 'connection'));
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
-        console.error('Please check your Firebase configuration.');
-      }
-    }
   }
 
   private clearPortalData(): void {
@@ -232,36 +226,6 @@ export class FirebaseService {
     this.allFilings.set([]);
     this.allConsultations.set([]);
     this.dashboardError.set(null);
-  }
-
-  private restoreLockoutState(): void {
-    try {
-      const raw = sessionStorage.getItem(LOCKOUT_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Record<string, LockoutRecord>;
-      const now = Date.now();
-      for (const [key, value] of Object.entries(parsed)) {
-        if (value && typeof value.failures === 'number' && typeof value.lockedUntil === 'number') {
-          if (value.lockedUntil > now || value.failures > 0) {
-            this.lockoutMap.set(key, value);
-          }
-        }
-      }
-    } catch {
-      // Ignore storage parsing errors
-    }
-  }
-
-  private persistLockoutState(): void {
-    try {
-      const obj: Record<string, LockoutRecord> = {};
-      for (const [key, val] of this.lockoutMap.entries()) {
-        obj[key] = val;
-      }
-      sessionStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify(obj));
-    } catch {
-      // Ignore storage errors
-    }
   }
 
   getLockoutRemainingSeconds(email: string): number {
@@ -280,21 +244,25 @@ export class FirebaseService {
     const lockedUntil =
       failures >= MAX_FAILED_ATTEMPTS ? Date.now() + LOCKOUT_DURATION_MS : 0;
     this.lockoutMap.set(key, { failures, lockedUntil });
-    this.persistLockoutState();
     return lockedUntil > 0 ? Math.ceil(LOCKOUT_DURATION_MS / 1000) : 0;
   }
 
   private clearFailedAttempts(email: string): void {
     const key = email.trim().toLowerCase();
     this.lockoutMap.delete(key);
-    this.persistLockoutState();
   }
 
   async loginWithEmail(
     email: string,
     password: string,
   ): Promise<{ ok: boolean; error?: string; lockoutSeconds?: number }> {
+    await this.authInitPromise;
     this.authError.set(null);
+    if (!this.authPersistenceConfigured) {
+      const msg = 'Secure sign-in could not be initialized in this browser.';
+      this.authError.set(msg);
+      return { ok: false, error: msg };
+    }
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -319,9 +287,39 @@ export class FirebaseService {
     try {
       const credential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
       await credential.user.getIdToken();
-      this.clearFailedAttempts(normalizedEmail);
+
+      if (!credential.user.emailVerified) {
+        try {
+          await sendEmailVerification(credential.user);
+        } catch {
+          // The authentication provider may throttle repeated verification emails.
+        }
+        await signOut(auth).catch(() => undefined);
+        this.currentUser.set(null);
+        this.clearPortalData();
+        const msg = 'Verify your email using the link sent to your inbox, then sign in again.';
+        this.authError.set(msg);
+        return { ok: false, error: msg };
+      }
+
+      let profile: UserProfile;
+      try {
+        profile = await this.ensureUserProfile(credential.user);
+      } catch (profileError: unknown) {
+        await signOut(auth).catch(() => undefined);
+        this.currentUser.set(null);
+        this.clearPortalData();
+        const profileCode = (profileError as { code?: string })?.code ?? '';
+        const msg = profileCode === 'auth/account-not-provisioned'
+          ? 'This account is not provisioned for portal access. Contact the practice for help.'
+          : 'Account access could not be verified. Please try again later.';
+        this.authError.set(msg);
+        return { ok: false, error: msg };
+      }
+
+      this.userProfile.set(profile);
       this.currentUser.set(credential.user);
-      await this.ensureUserProfile(credential.user);
+      this.clearFailedAttempts(normalizedEmail);
       return { ok: true };
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code ?? '';
@@ -335,26 +333,24 @@ export class FirebaseService {
         code === 'auth/invalid-email'
       ) {
         lockoutSeconds = this.recordFailedAttempt(normalizedEmail);
-        message =
-          lockoutSeconds > 0
-            ? `Too many failed login attempts. Login is temporarily locked for ${lockoutSeconds} seconds.`
-            : 'Invalid email address or password. Please verify your credentials and try again.';
+        message = lockoutSeconds > 0
+          ? `Too many failed login attempts. Login is temporarily locked for ${lockoutSeconds} seconds.`
+          : 'Invalid email address or password. Please verify your credentials and try again.';
       } else if (code === 'auth/too-many-requests') {
         lockoutSeconds = 60;
         this.lockoutMap.set(normalizedEmail, {
           failures: MAX_FAILED_ATTEMPTS,
           lockedUntil: Date.now() + LOCKOUT_DURATION_MS,
         });
-        this.persistLockoutState();
-        message =
-          'Too many failed login attempts detected by the authentication server. Please wait a minute before trying again.';
+        message = 'Too many failed login attempts detected by the authentication service. Please wait before trying again.';
       } else if (code === 'auth/user-disabled') {
         message = 'This customer account has been disabled. Contact Rishi Jha’s office for assistance.';
       } else if (code === 'auth/operation-not-allowed') {
-        message =
-          'Email & password sign-in is not yet enabled on the authentication server. An administrator must enable it in Firebase Authentication.';
+        message = 'Email and password sign-in is not enabled for this portal.';
       } else if (code === 'auth/network-request-failed') {
         message = 'Network connection unavailable. Check your internet connection and try again.';
+      } else if (code === 'auth/account-not-provisioned') {
+        message = 'This account is not provisioned for portal access. Contact the practice for help.';
       }
 
       this.authError.set(message);
@@ -370,10 +366,10 @@ export class FirebaseService {
       this.currentUser.set(null);
       this.clearPortalData();
       await this.router.navigateByUrl(redirectTo, { replaceUrl: true });
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Unable to complete logout.';
+    } catch {
+      const msg = 'Unable to complete sign-out. Please try again.';
       this.authError.set(msg);
-      throw error;
+      throw new Error(msg);
     } finally {
       this.isLoggingOut.set(false);
     }
@@ -382,29 +378,43 @@ export class FirebaseService {
   private async ensureUserProfile(user: User): Promise<UserProfile> {
     const path = `users/${user.uid}`;
     const userRef = doc(db, 'users', user.uid);
+    const email = (user.email ?? '').trim().toLowerCase();
+    const isVerifiedAdmin = Boolean(user.emailVerified && ADMIN_EMAILS.includes(email));
+
     try {
       const snap = await getDoc(userRef);
       if (snap.exists()) {
         const profile = snap.data() as UserProfile;
-        this.userProfile.set(profile);
+        const identityMatches = profile.uid === user.uid && profile.email.toLowerCase() === email;
+        const roleAllowed = isVerifiedAdmin
+          ? profile.role === 'admin' || profile.role === 'customer'
+          : profile.role === 'customer';
+        if (!identityMatches || !roleAllowed) {
+          const error = new Error('Account is not provisioned for portal access.') as Error & { code: string };
+          error.code = 'auth/account-not-provisioned';
+          throw error;
+        }
         return profile;
       }
 
-      const email = (user.email ?? '').toLowerCase();
-      const isVerifiedAdmin = Boolean(user.emailVerified && ADMIN_EMAILS.includes(email));
-      const newProfile: UserProfile = {
+      if (!isVerifiedAdmin || !email) {
+        const error = new Error('Account is not provisioned for portal access.') as Error & { code: string };
+        error.code = 'auth/account-not-provisioned';
+        throw error;
+      }
+
+      const adminProfile: UserProfile = {
         uid: user.uid,
-        email: email || 'client@rishijha.in',
-        displayName: (user.displayName || email.split('@')[0] || 'Client').slice(0, 100),
-        role: isVerifiedAdmin ? 'admin' : 'customer',
-        planName: isVerifiedAdmin ? 'Practice Administrator' : 'Business Compliance Client',
+        email,
+        displayName: (user.displayName || email.split('@')[0] || 'Administrator').slice(0, 100),
+        role: 'admin',
+        planName: 'Practice Administrator',
         createdAt: new Date().toISOString(),
       };
-
-      await setDoc(userRef, newProfile);
-      this.userProfile.set(newProfile);
-      return newProfile;
+      await setDoc(userRef, adminProfile);
+      return adminProfile;
     } catch (error) {
+      if ((error as { code?: string })?.code === 'auth/account-not-provisioned') throw error;
       handleFirestoreError(error, OperationType.GET, path);
     }
   }
@@ -551,17 +561,26 @@ export class FirebaseService {
       getApps().find((a) => a.name === 'customerProvisioner') ??
       initializeApp(firebaseConfig, 'customerProvisioner');
     const secondaryAuth = getAuth(secondaryApp);
+    await setPersistence(secondaryAuth, browserSessionPersistence);
 
-    const createdCred = await createUserWithEmailAndPassword(
-      secondaryAuth,
-      normalizedEmail,
-      input.initialPassword,
-    );
-
-    const displayName = input.displayName.trim().slice(0, 100);
-    await updateProfile(createdCred.user, { displayName });
-    const uid = createdCred.user.uid;
-    await signOut(secondaryAuth);
+    let uid = '';
+    let displayName = input.displayName.trim().slice(0, 100);
+    try {
+      const createdCred = await createUserWithEmailAndPassword(
+        secondaryAuth,
+        normalizedEmail,
+        input.initialPassword,
+      );
+      await updateProfile(createdCred.user, { displayName });
+      uid = createdCred.user.uid;
+      try {
+        await sendEmailVerification(createdCred.user);
+      } catch {
+        // The customer will be prompted to verify on first sign-in if delivery is throttled.
+      }
+    } finally {
+      await signOut(secondaryAuth).catch(() => undefined);
+    }
 
     const profile: UserProfile = {
       uid,

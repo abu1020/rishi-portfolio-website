@@ -58,7 +58,7 @@ export class DashboardComponent implements OnInit {
   readonly createCustomerForm = this.fb.group({
     displayName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-    initialPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
+    initialPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(128)]],
     companyName: ['', [Validators.maxLength(120)]],
     gstin: ['', [Validators.maxLength(20)]],
     phone: ['', [Validators.maxLength(30)]],
@@ -225,7 +225,7 @@ export class DashboardComponent implements OnInit {
       if (code === 'auth/email-already-in-use') {
         this.customerCreateError.set('An account with this email address already exists.');
       } else if (code === 'auth/weak-password') {
-        this.customerCreateError.set('Initial password must be at least 8 characters.');
+        this.customerCreateError.set('Initial password must be at least 12 characters.');
       } else if (code === 'auth/operation-not-allowed') {
         this.customerCreateError.set(
           'Email/Password provider is not enabled yet in Firebase Authentication Console.',
