@@ -1,0 +1,559 @@
+<div class="portal-shell">
+  <!-- Strict Portal Top Bar (NO public portfolio navigation) -->
+  <header class="portal-header">
+    <a class="brand portal-brand" routerLink="/dashboard" aria-label="Rishi Jha Customer Portal">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M7 27V9h10.5a6 6 0 0 1 0 12H7m8 0 8 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 9h4M28 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <strong>Rishi Jha</strong>
+        <small>CLIENT PORTAL</small>
+      </span>
+    </a>
+
+    <nav class="portal-nav" aria-label="Customer portal navigation">
+      <button type="button" [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">
+        Overview
+      </button>
+      <button type="button" [class.active]="activeTab() === 'filings'" (click)="setTab('filings')">
+        Filings
+      </button>
+      <button type="button" [class.active]="activeTab() === 'requests'" (click)="setTab('requests')">
+        Requests
+      </button>
+      @if (firebaseService.isAdmin()) {
+        <button type="button" [class.active]="activeTab() === 'admin'" (click)="setTab('admin')">
+          Admin
+        </button>
+      }
+    </nav>
+
+    <div class="portal-account-actions">
+      <div class="portal-user-info">
+        <span class="portal-user-name">{{ firebaseService.userProfile()?.displayName || firebaseService.currentUser()?.email }}</span>
+        <span class="portal-user-email">{{ firebaseService.currentUser()?.email }}</span>
+      </div>
+      <button
+        type="button"
+        class="portal-logout-btn"
+        [disabled]="loggingOut()"
+        (click)="logout()"
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M7.5 17H4.8A1.8 1.8 0 0 1 3 15.2V4.8A1.8 1.8 0 0 1 4.8 3h2.7M13 14l4-4-4-4M17 10H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>{{ loggingOut() ? 'Logging out…' : 'Logout' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="portal-main">
+    @if (firebaseService.dashboardError()) {
+      <div class="portal-alert-error" role="alert">
+        {{ firebaseService.dashboardError() }}
+      </div>
+    }
+
+    <!-- Summary Strip -->
+    <section class="portal-summary-band">
+      <div class="portal-welcome">
+        <span class="portal-kicker">AUTHENTICATED WORKSPACE</span>
+        <h1>{{ firebaseService.userProfile()?.displayName || 'Customer Account' }}</h1>
+        <p class="portal-meta-line">
+          <span>{{ firebaseService.userProfile()?.planName || 'Business Compliance Client' }}</span>
+          @if (firebaseService.userProfile()?.companyName) {
+            <span aria-hidden="true">·</span>
+            <span>{{ firebaseService.userProfile()?.companyName }}</span>
+          }
+          @if (firebaseService.userProfile()?.gstin) {
+            <span aria-hidden="true">·</span>
+            <span class="tabular-nums">GSTIN {{ firebaseService.userProfile()?.gstin }}</span>
+          }
+        </p>
+      </div>
+
+      <div class="portal-kpi-grid">
+        <div class="portal-kpi">
+          <small>FILED RETURNS</small>
+          <strong class="tabular-nums">{{ filedCount() }}</strong>
+        </div>
+        <div class="portal-kpi">
+          <small>ACTIVE / PENDING</small>
+          <strong class="tabular-nums">{{ pendingCount() }}</strong>
+        </div>
+        <div class="portal-kpi">
+          <small>OPEN REQUESTS</small>
+          <strong class="tabular-nums">{{ openRequestsCount() }}</strong>
+        </div>
+      </div>
+    </section>
+
+    @if (firebaseService.dashboardLoading()) {
+      <div class="portal-skeleton-grid" aria-busy="true" aria-label="Loading portal records">
+        <div class="portal-skeleton-row"></div>
+        <div class="portal-skeleton-row"></div>
+        <div class="portal-skeleton-row"></div>
+      </div>
+    } @else {
+      <!-- TAB: OVERVIEW -->
+      @if (activeTab() === 'overview') {
+        <div class="portal-two-col">
+          <section class="portal-panel">
+            <div class="portal-panel-head">
+              <div>
+                <span class="portal-panel-kicker">COMPLIANCE TRACKER</span>
+                <h2>Recent Filings</h2>
+              </div>
+              <button type="button" class="portal-text-action" (click)="setTab('filings')">
+                View all →
+              </button>
+            </div>
+
+            @if (firebaseService.filings().length === 0) {
+              <div class="portal-empty">
+                <p>No compliance filings have been assigned to your account yet.</p>
+                <button type="button" class="portal-btn-secondary" (click)="setTab('requests')">
+                  Submit a Service Request
+                </button>
+              </div>
+            } @else {
+              <div class="portal-list">
+                @for (filing of firebaseService.filings().slice(0, 5); track filing.id) {
+                  <div class="portal-list-row">
+                    <div>
+                      <strong>{{ filing.title }}</strong>
+                      <small>{{ filing.category }} · {{ filing.period }} · Due {{ filing.dueDate }}</small>
+                    </div>
+                    <span class="status-tag" [attr.data-status]="filing.status">
+                      {{ filing.status }}
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="portal-panel">
+            <div class="portal-panel-head">
+              <div>
+                <span class="portal-panel-kicker">ACCOUNT DETAILS</span>
+                <h2>Business Profile</h2>
+              </div>
+            </div>
+
+            <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="portal-form" novalidate>
+              <label>
+                Full Name *
+                <input type="text" formControlName="displayName" maxlength="100" />
+              </label>
+              <label>
+                Company / Trade Name
+                <input type="text" formControlName="companyName" placeholder="Optional" maxlength="120" />
+              </label>
+              <div class="portal-form-row">
+                <label>
+                  GSTIN
+                  <input type="text" formControlName="gstin" placeholder="15-character GSTIN" maxlength="20" />
+                </label>
+                <label>
+                  Phone Number
+                  <input type="tel" formControlName="phone" placeholder="+91 0000000000" maxlength="30" />
+                </label>
+              </div>
+              @if (profileFeedback()) {
+                <p class="portal-feedback" role="status">{{ profileFeedback() }}</p>
+              }
+              <button type="submit" class="portal-btn-primary" [disabled]="profileSaving()">
+                {{ profileSaving() ? 'Saving…' : 'Save Profile' }}
+              </button>
+            </form>
+          </section>
+        </div>
+      }
+
+      <!-- TAB: FILINGS -->
+      @if (activeTab() === 'filings') {
+        <section class="portal-panel">
+          <div class="portal-panel-head portal-panel-head-wrap">
+            <div>
+              <span class="portal-panel-kicker">TAX &amp; STATUTORY LEDGER</span>
+              <h2>Filings &amp; Compliance Records</h2>
+            </div>
+
+            <div class="portal-filters">
+              <input
+                type="search"
+                [value]="filingSearch()"
+                (input)="filingSearch.set($any($event.target).value)"
+                placeholder="Search title, period, or ref…"
+                aria-label="Search compliance filings"
+              />
+              <select
+                [value]="filingCategoryFilter()"
+                (change)="filingCategoryFilter.set($any($event.target).value)"
+                aria-label="Filter by category"
+              >
+                <option value="All">All Categories</option>
+                <option value="GST">GST</option>
+                <option value="Income Tax">Income Tax</option>
+                <option value="TDS/TCS">TDS/TCS</option>
+                <option value="Accounting">Accounting</option>
+                <option value="Statutory">Statutory</option>
+              </select>
+              <select
+                [value]="filingStatusFilter()"
+                (change)="filingStatusFilter.set($any($event.target).value)"
+                aria-label="Filter by status"
+              >
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Review">In Review</option>
+                <option value="Filed">Filed</option>
+                <option value="Action Required">Action Required</option>
+              </select>
+            </div>
+          </div>
+
+          @if (filteredFilings().length === 0) {
+            <div class="portal-empty">
+              <p>No compliance filings match your current filter.</p>
+            </div>
+          } @else {
+            <div class="portal-table-wrap">
+              <table class="portal-table">
+                <thead>
+                  <tr>
+                    <th>Filing</th>
+                    <th>Category</th>
+                    <th>Period</th>
+                    <th>Due Date</th>
+                    <th>Reference No.</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (filing of filteredFilings(); track filing.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ filing.title }}</strong>
+                        @if (filing.notes) {
+                          <small class="portal-cell-note">{{ filing.notes }}</small>
+                        }
+                      </td>
+                      <td>{{ filing.category }}</td>
+                      <td class="tabular-nums">{{ filing.period }}</td>
+                      <td class="tabular-nums">{{ filing.dueDate }}</td>
+                      <td class="tabular-nums">{{ filing.referenceNumber || '—' }}</td>
+                      <td>
+                        <span class="status-tag" [attr.data-status]="filing.status">
+                          {{ filing.status }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- TAB: REQUESTS -->
+      @if (activeTab() === 'requests') {
+        <div class="portal-two-col">
+          <section class="portal-panel">
+            <div class="portal-panel-head">
+              <div>
+                <span class="portal-panel-kicker">CLIENT ADVISORY DESK</span>
+                <h2>Submit New Request</h2>
+              </div>
+            </div>
+
+            <form [formGroup]="requestForm" (ngSubmit)="submitRequest()" class="portal-form" novalidate>
+              <label>
+                Service Category *
+                <select formControlName="serviceType">
+                  <option value="GST compliance">GST compliance</option>
+                  <option value="Income tax">Income tax</option>
+                  <option value="TDS/TCS returns">TDS/TCS returns</option>
+                  <option value="Accounting & bookkeeping">Accounting &amp; bookkeeping</option>
+                  <option value="Statutory compliance">Statutory compliance</option>
+                </select>
+              </label>
+              <label>
+                Contact Phone
+                <input type="tel" formControlName="phone" placeholder="+91 0000000000" maxlength="30" />
+              </label>
+              <label>
+                Details / Document Notes *
+                <textarea
+                  formControlName="message"
+                  rows="4"
+                  placeholder="Describe your filing question, period, or document submission details..."
+                  maxlength="1000"
+                ></textarea>
+              </label>
+              @if (requestFeedback()) {
+                <p class="portal-feedback" role="status">{{ requestFeedback() }}</p>
+              }
+              <button type="submit" class="portal-btn-primary" [disabled]="requestSubmitting()">
+                {{ requestSubmitting() ? 'Submitting…' : 'Submit Request' }}
+              </button>
+            </form>
+          </section>
+
+          <section class="portal-panel">
+            <div class="portal-panel-head">
+              <div>
+                <span class="portal-panel-kicker">HISTORY</span>
+                <h2>Your Requests</h2>
+              </div>
+            </div>
+
+            @if (firebaseService.consultations().length === 0) {
+              <div class="portal-empty">
+                <p>You have not submitted any consultation requests yet.</p>
+              </div>
+            } @else {
+              <div class="portal-list">
+                @for (item of firebaseService.consultations(); track item.id) {
+                  <div class="portal-list-row portal-list-row-col">
+                    <div class="portal-list-row-top">
+                      <strong>{{ item.serviceType }}</strong>
+                      <span class="status-tag" [attr.data-status]="item.status">{{ item.status }}</span>
+                    </div>
+                    <p>{{ item.message }}</p>
+                    <small class="tabular-nums">{{ item.createdAt | date:'mediumDate' }}</small>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- TAB: ADMIN -->
+      @if (activeTab() === 'admin' && firebaseService.isAdmin()) {
+        <div class="portal-admin-stack">
+          <div class="portal-two-col">
+            <!-- Provision Customer Account -->
+            <section class="portal-panel">
+              <div class="portal-panel-head">
+                <div>
+                  <span class="portal-panel-kicker">ADMINISTRATOR ONLY</span>
+                  <h2>Create Customer Account</h2>
+                </div>
+              </div>
+
+              @if (createdCredentials(); as creds) {
+                <div class="portal-credential-box" role="status">
+                  <div class="portal-credential-head">
+                    <strong>Customer Account Provisioned</strong>
+                    <button type="button" (click)="dismissCreatedCredentials()">Dismiss</button>
+                  </div>
+                  <p>Share these initial login credentials securely with <b>{{ creds.displayName }}</b>:</p>
+                  <div class="portal-credential-values">
+                    <span>Email: <code>{{ creds.email }}</code></span>
+                    <span>Temporary Password: <code>{{ creds.tempPassword }}</code></span>
+                  </div>
+                </div>
+              }
+
+              @if (customerCreateError()) {
+                <div class="portal-alert-error" role="alert">{{ customerCreateError() }}</div>
+              }
+
+              <form [formGroup]="createCustomerForm" (ngSubmit)="createCustomerAccount()" class="portal-form" novalidate>
+                <div class="portal-form-row">
+                  <label>
+                    Customer Name *
+                    <input type="text" formControlName="displayName" placeholder="Client Full Name" maxlength="100" />
+                  </label>
+                  <label>
+                    Registered Email *
+                    <input type="email" formControlName="email" placeholder="client@company.com" maxlength="254" />
+                  </label>
+                </div>
+                <div class="portal-form-row">
+                  <label>
+                    Initial Password * (min 8 chars)
+                    <input type="password" formControlName="initialPassword" placeholder="Minimum 12 characters" maxlength="128" />
+                  </label>
+                  <label>
+                    Compliance Plan *
+                    <select formControlName="planName">
+                      <option value="Basic Business Compliance Plan">Basic Business Compliance Plan</option>
+                      <option value="Advanced Business Compliance Plan">Advanced Business Compliance Plan</option>
+                      <option value="Customised Business Solution">Customised Business Solution</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="portal-form-row">
+                  <label>
+                    Company Name
+                    <input type="text" formControlName="companyName" placeholder="Optional" maxlength="120" />
+                  </label>
+                  <label>
+                    GSTIN
+                    <input type="text" formControlName="gstin" placeholder="Optional" maxlength="20" />
+                  </label>
+                </div>
+                <button type="submit" class="portal-btn-primary" [disabled]="creatingCustomer()">
+                  {{ creatingCustomer() ? 'Creating Account…' : 'Create Customer Account' }}
+                </button>
+              </form>
+            </section>
+
+            <!-- Assign Filing -->
+            <section class="portal-panel">
+              <div class="portal-panel-head">
+                <div>
+                  <span class="portal-panel-kicker">COMPLIANCE MANAGEMENT</span>
+                  <h2>Assign Customer Filing</h2>
+                </div>
+              </div>
+
+              <form [formGroup]="createFilingForm" (ngSubmit)="createFiling()" class="portal-form" novalidate>
+                <label>
+                  Select Customer *
+                  <select formControlName="userId">
+                    @for (customer of firebaseService.allCustomers(); track customer.uid) {
+                      <option [value]="customer.uid">{{ customer.displayName }} ({{ customer.email }})</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Filing Title *
+                  <input type="text" formControlName="title" placeholder="e.g. GSTR-3B Monthly Return" maxlength="140" />
+                </label>
+                <div class="portal-form-row">
+                  <label>
+                    Category *
+                    <select formControlName="category">
+                      <option value="GST">GST</option>
+                      <option value="Income Tax">Income Tax</option>
+                      <option value="TDS/TCS">TDS/TCS</option>
+                      <option value="Accounting">Accounting</option>
+                      <option value="Statutory">Statutory</option>
+                    </select>
+                  </label>
+                  <label>
+                    Status *
+                    <select formControlName="status">
+                      <option value="Pending">Pending</option>
+                      <option value="In Review">In Review</option>
+                      <option value="Filed">Filed</option>
+                      <option value="Action Required">Action Required</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="portal-form-row">
+                  <label>
+                    Period *
+                    <input type="text" formControlName="period" placeholder="FY 2026-27 · Nov" maxlength="60" />
+                  </label>
+                  <label>
+                    Due Date *
+                    <input type="date" formControlName="dueDate" />
+                  </label>
+                </div>
+                <label>
+                  Reference / ARN Number
+                  <input type="text" formControlName="referenceNumber" placeholder="Optional" maxlength="80" />
+                </label>
+                @if (filingFeedback()) {
+                  <p class="portal-feedback" role="status">{{ filingFeedback() }}</p>
+                }
+                <button type="submit" class="portal-btn-primary" [disabled]="creatingFiling()">
+                  {{ creatingFiling() ? 'Assigning…' : 'Assign Filing' }}
+                </button>
+              </form>
+            </section>
+          </div>
+
+          <!-- Admin: All Filings & Requests -->
+          <section class="portal-panel">
+            <div class="portal-panel-head">
+              <div>
+                <span class="portal-panel-kicker">ALL RECORDS</span>
+                <h2>Customer Filings &amp; Requests</h2>
+              </div>
+            </div>
+
+            <div class="portal-table-wrap">
+              <table class="portal-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Filing</th>
+                    <th>Period</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (filing of firebaseService.allFilings(); track filing.id) {
+                    <tr>
+                      <td>{{ customerNameFor(filing.userId) }}</td>
+                      <td><strong>{{ filing.title }}</strong></td>
+                      <td class="tabular-nums">{{ filing.period }}</td>
+                      <td class="tabular-nums">{{ filing.dueDate }}</td>
+                      <td>
+                        <select
+                          [value]="filing.status"
+                          (change)="updateFilingStatus(filing.id, $any($event.target).value)"
+                          aria-label="Update filing status"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="In Review">In Review</option>
+                          <option value="Filed">Filed</option>
+                          <option value="Action Required">Action Required</option>
+                        </select>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (firebaseService.allConsultations().length > 0) {
+              <div class="portal-divider"></div>
+              <h3 class="portal-subheading">Client Consultation Requests</h3>
+              <div class="portal-list">
+                @for (req of firebaseService.allConsultations(); track req.id) {
+                  <div class="portal-list-row">
+                    <div>
+                      <strong>{{ req.name }} · {{ req.serviceType }}</strong>
+                      <small>{{ req.email }} · {{ req.message }}</small>
+                    </div>
+                    <select
+                      [value]="req.status"
+                      (change)="updateConsultationStatus(req.id, $any($event.target).value)"
+                      aria-label="Update consultation status"
+                    >
+                      <option value="Submitted">Submitted</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Resolved">Resolved</option>
+                    </select>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      }
+    }
+  </main>
+
+  <footer class="portal-footer">
+    <span>© 2026 Rishi Jha Client Portal.</span>
+    <div class="portal-footer-links">
+      <a routerLink="/cookie-policy">Cookie Policy</a>
+      <a routerLink="/privacy-policy">Privacy Policy</a>
+      <button type="button" (click)="cookieService.openSettings()">Cookie Settings</button>
+    </div>
+  </footer>
+</div>

@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny: every collection must opt in to the minimum access it needs.
+    // Fail closed for collections and documents not explicitly covered below.
     match /{document=**} {
       allow read, write: if false;
     }
@@ -10,8 +10,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'abu01510866@gmail.com';
     }
 
     function isValidId(id) {
@@ -33,69 +35,118 @@ service cloud.firestore {
         || (data[key] is string && data[key].size() <= maxLength);
     }
 
+    function isCustomer(userId) {
+      let profilePath = /databases/$(database)/documents/users/$(userId);
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true
+        && exists(profilePath)
+        && get(profilePath).data.uid == userId
+        && get(profilePath).data.email == request.auth.token.email
+        && get(profilePath).data.role == 'customer';
+    }
+
+    function canAccessCustomer(userId) {
+      return isAdmin() || isCustomer(userId);
+    }
+
     function isValidUserProfile(data, userId) {
-      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt'])
-        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'companyName', 'gstin', 'phone', 'planName', 'createdAt', 'updatedAt'])
         && data.uid is string
         && data.uid == userId
-        && data.uid == request.auth.uid
-        && request.auth.token.email is string
-        && data.email == request.auth.token.email
+        && isValidId(data.uid)
+        && isValidEmail(data.email)
         && data.displayName is string
         && data.displayName.size() > 0
         && data.displayName.size() <= 100
-        && data.photoURL is string
-        && data.photoURL.size() <= 2048
+        && data.role in ['customer', 'admin']
+        && optionalString(data, 'companyName', 120)
+        && optionalString(data, 'gstin', 20)
+        && optionalString(data, 'phone', 30)
+        && optionalString(data, 'planName', 80)
         && data.createdAt is string
         && data.createdAt.size() > 0
         && data.createdAt.size() <= 40
         && optionalString(data, 'updatedAt', 40);
     }
 
-    function isValidConsultation(data) {
-      return data.keys().hasAll(['userId', 'name', 'email', 'serviceType', 'message', 'createdAt'])
-        && data.keys().hasOnly(['userId', 'name', 'email', 'phone', 'serviceType', 'message', 'createdAt'])
-        && data.userId is string
-        && data.userId == request.auth.uid
-        && data.name is string
-        && data.name.size() > 0
-        && data.name.size() <= 100
+    function isValidFiling(data, filingId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'period', 'dueDate', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'category', 'period', 'dueDate', 'status', 'referenceNumber', 'notes', 'createdAt', 'updatedAt'])
+        && data.id == filingId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 140
+        && data.category in ['GST', 'Income Tax', 'TDS/TCS', 'Accounting', 'Statutory']
+        && data.period is string && data.period.size() > 0 && data.period.size() <= 60
+        && data.dueDate is string && data.dueDate.size() > 0 && data.dueDate.size() <= 40
+        && data.status in ['Pending', 'In Review', 'Filed', 'Action Required']
+        && optionalString(data, 'referenceNumber', 80)
+        && optionalString(data, 'notes', 600)
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40
+        && optionalString(data, 'updatedAt', 40);
+    }
+
+    function isValidConsultation(data, consultationId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'email', 'serviceType', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'email', 'phone', 'serviceType', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.id == consultationId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
         && isValidEmail(data.email)
         && optionalString(data, 'phone', 30)
-        && data.serviceType is string
-        && data.serviceType.size() > 0
-        && data.serviceType.size() <= 120
-        && data.message is string
-        && data.message.size() > 0
-        && data.message.size() <= 1500
-        && data.createdAt is string
-        && data.createdAt.size() > 0
-        && data.createdAt.size() <= 40;
+        && data.serviceType is string && data.serviceType.size() > 0 && data.serviceType.size() <= 80
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 1000
+        && data.status in ['Submitted', 'In Progress', 'Resolved']
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40
+        && optionalString(data, 'updatedAt', 40);
     }
 
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data, userId);
-      allow update: if isOwner(userId)
-        && isValidUserProfile(request.resource.data, userId)
+      allow get: if isAdmin() || isCustomer(userId);
+      allow list: if isAdmin();
+      // Users cannot self-enroll or assign roles. Provisioning is allowed only
+      // for the verified administrator, including the administrator's own first profile.
+      allow create: if isAdmin() && isValidUserProfile(request.resource.data, userId);
+      allow update: if isValidUserProfile(request.resource.data, userId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.email == resource.data.email
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
-      allow delete: if isOwner(userId);
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'companyName', 'gstin', 'phone', 'planName', 'updatedAt'])
+        && (isAdmin() || isCustomer(userId));
+      allow delete: if isAdmin();
+    }
+
+    match /filings/{filingId} {
+      allow get, list: if canAccessCustomer(resource.data.userId);
+      allow create: if isAdmin()
+        && isValidFiling(request.resource.data, filingId)
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.userId))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.role == 'customer';
+      allow update: if isAdmin()
+        && isValidFiling(request.resource.data, filingId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'period', 'dueDate', 'status', 'referenceNumber', 'notes', 'updatedAt']);
+      allow delete: if isAdmin();
     }
 
     match /consultations/{consultationId} {
-      allow create: if isSignedIn()
-        && isValidId(consultationId)
-        && isValidConsultation(request.resource.data);
-      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.userId == request.auth.uid
-        && isValidConsultation(request.resource.data)
+      allow get, list: if canAccessCustomer(resource.data.userId);
+      allow create: if (isAdmin() || isCustomer(request.resource.data.userId))
+        && isValidConsultation(request.resource.data, consultationId)
+        && request.resource.data.status == 'Submitted';
+      allow update: if isAdmin()
+        && isValidConsultation(request.resource.data, consultationId)
+        && request.resource.data.id == resource.data.id
         && request.resource.data.userId == resource.data.userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'phone', 'serviceType', 'message']);
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin();
     }
   }
 }
