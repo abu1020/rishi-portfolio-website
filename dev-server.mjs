@@ -3,8 +3,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-const PORT = 3000;
-const HOST = '0.0.0.0';
+function resolvePort() {
+  const portFlagIndex = process.argv.indexOf('--port');
+  if (portFlagIndex !== -1 && process.argv[portFlagIndex + 1]) {
+    const parsed = Number(process.argv[portFlagIndex + 1]);
+    if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) {
+      return parsed;
+    }
+  }
+  return 3000;
+}
+
+const PORT = resolvePort();
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const INDEX_FILE = path.join(DIST_DIR, 'index.html');
 
@@ -26,30 +36,17 @@ const MIME_TYPES = {
   '.map': 'application/json; charset=utf-8',
 };
 
-let initialBuildReady = fs.existsSync(INDEX_FILE);
-let buildWaiters = [];
-
-function notifyBuildReady() {
-  initialBuildReady = true;
-  const pending = buildWaiters;
-  buildWaiters = [];
-  for (const resolve of pending) {
-    resolve();
-  }
-}
-
-function waitForInitialBuild(timeoutMs = 30000) {
-  if (initialBuildReady && fs.existsSync(INDEX_FILE)) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, timeoutMs);
-    buildWaiters.push(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
+const WARMUP_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="refresh" content="2" />
+  <title>Rishi Jha | Loading…</title>
+</head>
+<body style="font-family:system-ui,sans-serif;background:#142B35;color:#F5F2EB;display:grid;place-items:center;min-height:100vh;margin:0">
+  <p>Preparing application…</p>
+</body>
+</html>`;
 
 const ngBin = path.resolve(process.cwd(), 'node_modules', '.bin', 'ng');
 const childEnv = { ...process.env, PORT: String(PORT) };
@@ -62,17 +59,14 @@ const ngWatch = spawn(
   },
 );
 
-function handleNgOutput(chunk) {
-  const text = chunk.toString();
-  process.stdout.write(text);
-  if (text.includes('Application bundle generation complete') || fs.existsSync(INDEX_FILE)) {
-    notifyBuildReady();
-  }
-}
-
-ngWatch.stdout.on('data', handleNgOutput);
+ngWatch.stdout.on('data', (chunk) => {
+  process.stdout.write(chunk.toString());
+});
 ngWatch.stderr.on('data', (chunk) => {
   process.stderr.write(chunk.toString());
+});
+ngWatch.on('error', (err) => {
+  console.error('[dev-server] Failed to launch ng build --watch:', err);
 });
 ngWatch.on('exit', (code) => {
   if (code !== null && code !== 0) {
@@ -89,12 +83,17 @@ function safeResolveDist(urlPath) {
   return resolved;
 }
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer((req, res) => {
   try {
-    await waitForInitialBuild();
-
     const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    let pathname = decodeURIComponent(parsedUrl.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(parsedUrl.pathname);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Bad Request');
+      return;
+    }
 
     if (pathname === '/') {
       pathname = '/index.html';
@@ -119,8 +118,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (!fs.existsSync(filePath)) {
-      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Application is building, please refresh shortly.');
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      });
+      res.end(req.method === 'HEAD' ? undefined : WARMUP_HTML);
       return;
     }
 
@@ -147,8 +149,19 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`[dev-server] Listening on http://${HOST}:${PORT}`);
+server.on('error', (err) => {
+  if (err && (err.code === 'EAFNOSUPPORT' || err.code === 'EADDRNOTAVAIL')) {
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`[dev-server] Listening on http://0.0.0.0:${PORT}`);
+    });
+    return;
+  }
+  console.error('[dev-server] Server error:', err);
+  process.exit(1);
+});
+
+server.listen(PORT, () => {
+  console.log(`[dev-server] Listening on http://0.0.0.0:${PORT}`);
 });
 
 function shutdown() {
